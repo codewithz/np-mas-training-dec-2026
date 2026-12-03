@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Generator on the Hill</title>
+<style>
+/* VOICE everyday learning, for developers new to game theory
+   IDEA a night-time tower site: the payoff table is the site's scoreboard, each chapter a night on the hill
+   PICTURE dusk hill scene with the tower and generator, lit or dark by tonight's choices; then live tables, charts and a tournament
+   COLOUR white ground, ink green-black; blue = row player, magenta = column player, green contribute, red free-ride, gold Pareto
+   TYPE Segoe UI / system sans only (works offline on Windows VMs)
+   LAYOUT story left, live widget right on a laptop; stacked story, widget, maths on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1412);--panel:light-dark(#f2f6f3,#162019);--line:light-dark(#d3ddd6,#2c3a33);
+--ink:light-dark(#11201a,#e4ede7);--mute:light-dark(#4c5d55,#9db0a6);
+--p1:light-dark(#1b5fd0,#86b4ff);--p2:light-dark(#b0237a,#ff8fcf);
+--good:light-dark(#0a7a50,#4fd39a);--bad:light-dark(#c42d38,#ff6f7b);--gold:light-dark(#a87b00,#f2c14e);
+--nash:light-dark(#11201a,#ffffff);--hl:light-dark(#fff1a8,#4a4110)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0 0 .8em}
+i{font-style:normal;font-weight:600}
+button{font:inherit;cursor:pointer}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.r1{color:var(--p1);font-weight:700}.r2{color:var(--p2);font-weight:700}
+.cg{color:var(--good);font-weight:700}.cb{color:var(--bad);font-weight:700}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* hero */
+.hero{position:relative;color:#fff;background:#16223d;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero svg{display:block;width:100%;height:clamp(340px,44vw,470px)}
+.hero .ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(18px,3vw,40px));padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:13ch;text-shadow:0 2px 14px #0008}
+.hero p{max-width:36ch;font-size:17px;text-shadow:0 1px 8px #000a}
+.tonight{font-size:15px;background:#10201a;color:#e6efe9;padding:10px max(5vw,16px) 14px;margin-top:-2px}
+@media(max-width:700px){.hero{display:flex;flex-direction:column}.hero .ttl{order:-1;position:static;padding-top:calc(env(safe-area-inset-top,0px) + 22px)}.hero svg{height:300px}.hero{padding-bottom:0}}
+nav.ch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px max(5vw,16px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.ch a{display:inline-block;color:var(--ink);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px;margin-right:4px}
+nav.ch a:hover{background:var(--panel)}
+/* chapter layout */
+.ch-grid{display:grid;gap:clamp(20px,3vw,44px);align-items:start}
+@media(min-width:900px){.ch-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.kicker{color:var(--mute);font-size:15px;margin-bottom:6px}
+.story p{max-width:62ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.math{margin-top:22px;border-left:4px solid var(--p1);background:var(--panel);border-radius:0 12px 12px 0;padding:14px 18px}
+.math h3{margin-bottom:8px}
+.eq{font-size:17px;margin:10px 0;overflow-x:auto;padding:4px 0;line-height:2.4}
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 3px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.frac>span{padding:0 4px;white-space:nowrap}
+sub{font-size:.7em}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+/* game widget */
+.gw-tog{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px;font-size:15px}
+.gw-tog label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.gw-tog input{width:18px;height:18px;accent-color:var(--ink)}
+.gw-wrap{position:relative}
+.gw-grid{display:grid;grid-template-columns:auto minmax(0,1fr) 34px minmax(0,1fr);grid-template-rows:auto minmax(96px,auto) 30px minmax(96px,auto);align-items:stretch}
+.corner{font-size:13px;color:var(--mute);align-self:end;padding:0 10px 8px 0;line-height:1.3}
+.colh,.rowh{font-weight:700;font-size:15px;color:var(--p2);display:flex;align-items:end;justify-content:center;padding-bottom:6px;text-align:center}
+.rowh{color:var(--p1);justify-content:end;align-items:center;padding:0 10px 0 0}
+.cell{position:relative;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;transition:opacity .25s,background .25s}
+.cell:hover{border-color:var(--mute)}
+.cell:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+.pay{font-size:clamp(24px,3.4vw,32px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pay b{display:inline-block;padding:0 6px;border-radius:8px;transition:background .25s,box-shadow .25s}
+.pay .a{color:var(--p1)}.pay .b{color:var(--p2)}
+.pay .a.mk{box-shadow:inset 0 0 0 2.5px var(--p1)}
+.pay .b.mk{box-shadow:inset 0 0 0 2.5px var(--p2)}
+.pay b.hl{background:var(--hl)}
+.tags{display:flex;gap:4px;min-height:22px;flex-wrap:wrap;justify-content:center}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;line-height:18px}
+.tag.n{background:var(--nash);color:var(--bg)}
+.tag.p{background:var(--gold);color:#fff}
+.cell.isn{border-color:var(--nash);border-width:3px}
+.cell.dim{opacity:.38}
+.arr{display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;opacity:0;transition:opacity .3s}
+.arr.on{opacity:1}
+.arr.h{color:var(--p2)}.arr.v{color:var(--p1)}
+.tok{position:absolute;left:0;top:0;border:3px solid var(--ink);border-radius:14px;pointer-events:none;transition:transform .55s cubic-bezier(.3,.8,.3,1),width .3s,height .3s;box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 15%,transparent)}
+.gw-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.gw-say{min-height:3.2em;margin:12px 0 0;font-size:16px}
+.gw-log{margin:8px 0 0;padding-left:22px;font-size:15px;color:var(--mute)}
+.gw-log li{margin:2px 0}
+.gw-log li:last-child{color:var(--ink)}
+/* sliders & bars */
+.ctl{display:grid;gap:4px;margin:12px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{min-height:38px;padding:6px 12px;font-size:14px}
+.barrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.bartrack{height:22px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:6px;position:relative;overflow:hidden}
+.barfill{position:absolute;top:0;bottom:0;left:0;border-radius:6px;transition:width .3s}
+.barrow .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.verdict{font-weight:700;font-size:18px;margin:10px 0 4px}
+.fig{position:relative;height:320px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:inherit}
+.two{display:grid;gap:18px}
+@media(min-width:760px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* tournament */
+.lb{margin-top:8px}
+.lb .barrow{grid-template-columns:10em minmax(0,1fr) 3.5em 4em}
+.lb .sub{font-size:13px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.ents{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}
+.ents label{display:flex;gap:6px;align-items:center}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.rib{display:grid;gap:3px;overflow-x:auto;padding-bottom:4px}
+.rib .rw{display:flex;gap:3px;align-items:center}
+.rib .nm{width:9.5em;flex:none;font-size:14px}
+.sq{width:16px;height:22px;border-radius:3px;flex:none}
+.sq.C{background:var(--good)}.sq.F{background:var(--bad)}.sq.E{background:transparent;border:1.5px dashed var(--line)}
+select{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;max-width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}
+.note{font-size:15px;color:var(--mute)}
+.callout{border-radius:12px;padding:12px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bg));margin-top:12px}
+/* sandbox */
+.inp{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.inp .pr{display:flex;gap:4px}
+.inp input{width:100%;font:inherit;font-size:16px;padding:8px 6px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);text-align:center;font-variant-numeric:tabular-nums}
+.inp input.ia{color:var(--p1)}.inp input.ib{color:var(--p2)}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:13px;line-height:1.45}
+.sumlist{margin:0;padding-left:20px}
+.moral{background:var(--ink);color:var(--bg)}
+.moral h2{color:var(--bg)}
+.cheat{display:grid;gap:14px}
+@media(min-width:760px){.cheat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cheat div{border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:12px;padding:14px}
+@media(max-width:600px){.gw-grid{grid-template-columns:auto minmax(0,1fr) 26px minmax(0,1fr)}.rowh{font-size:13px;padding-right:6px}.corner{font-size:12px}.barrow{grid-template-columns:6.5em minmax(0,1fr) 3.8em}.lb .barrow{grid-template-columns:7.5em minmax(0,1fr) 3em 3.4em}.rib .nm{width:7em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.hill .pulse{animation:pulse 2.4s ease-out infinite;transform-origin:600px 104px;transform-box:view-box}
+@keyframes pulse{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
+</style>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <svg class="hill" id="scene" viewBox="0 0 1200 470" preserveAspectRatio="xMidYMax slice" aria-label="A tower on a hill at dusk with a diesel generator and two operator huts">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121c36"/><stop offset=".55" stop-color="#3b3a64"/><stop offset="1" stop-color="#d9774c"/></linearGradient>
+      <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b5679"/><stop offset="1" stop-color="#3e3d5c"/></linearGradient>
+      <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3b2f"/><stop offset="1" stop-color="#10201a"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1200" height="470" fill="url(#sky)"/>
+    <g id="stars" fill="#fff"></g>
+    <path d="M0 360 Q180 300 360 340 T720 320 T1200 330 V470 H0Z" fill="url(#far)"/>
+    <g id="town" fill="#ffd98a"></g>
+    <path d="M0 470 V410 Q300 380 470 345 Q600 318 730 345 Q900 382 1200 400 V470Z" fill="url(#near)"/>
+    <path d="M470 345 Q600 318 730 345 Q640 336 600 333 Q540 334 470 345Z" fill="#2c5242"/>
+    <g id="signal" opacity="0">
+      <circle class="pulse" cx="600" cy="104" r="60" fill="none" stroke="#bff3d6" stroke-width="3"/>
+    </g>
+    <g id="tower" stroke="#c9d3da" stroke-width="3" fill="none"></g>
+    <rect x="575" y="140" width="10" height="26" fill="#dfe6ea"/><rect x="615" y="140" width="10" height="26" fill="#dfe6ea"/>
+    <circle id="beacon" cx="600" cy="104" r="6" fill="#4a2228"/>
+    <g id="gen">
+      <ellipse cx="672" cy="336" rx="80" ry="40" fill="url(#glow)" id="genglow" opacity="0"/>
+      <rect x="640" y="306" width="66" height="30" rx="4" fill="#d8d2c2"/>
+      <rect x="640" y="306" width="66" height="8" rx="3" fill="#efe9db"/>
+      <rect x="648" y="318" width="22" height="10" fill="#6b6559"/>
+      <circle id="genlamp" cx="694" cy="323" r="5" fill="#5a2a2a"/>
+      <text x="673" y="356" text-anchor="middle" font-size="14" fill="#fff" style="stroke:#10201a">generator</text>
+    </g>
+    <g id="hut1">
+      <rect x="430" y="340" width="70" height="44" fill="#d9cfb8"/><path d="M422 342 L465 316 L508 342Z" fill="#7a3b2e"/>
+      <rect id="w1" x="446" y="352" width="18" height="16" fill="#3a3a48"/>
+      <text x="465" y="404" text-anchor="middle" font-size="18" font-weight="700" fill="#9cc2ff" style="stroke:#10201a">Sipho</text>
+    </g>
+    <g id="hut2">
+      <rect x="740" y="346" width="70" height="44" fill="#d9cfb8"/><path d="M732 348 L775 322 L818 348Z" fill="#5a2f6b"/>
+      <rect id="w2" x="756" y="358" width="18" height="16" fill="#3a3a48"/>
+      <text x="775" y="410" text-anchor="middle" font-size="18" font-weight="700" fill="#ffa6d8" style="stroke:#10201a">Lerato</text>
+    </g>
+  </svg>
+  <div class="ttl">
+    <h1>The Generator on the Hill</h1>
+    <p>Game theory for agents, one night at a time. Click the tables, drag the sliders and run the tournament.</p>
+  </div>
+  <div class="tonight" id="tonight">Tonight: nobody has decided yet. Pick a cell in Chapter 1 to see what happens to the tower.</div>
+</header>
+
+<nav class="ch" aria-label="Chapters">
+  <a href="#ch1">1–3 The trap</a><a href="#ch4">4 Battery swap</a><a href="#ch5">5–6 The inspector</a><a href="#ch7">7 Night after night</a><a href="#sandbox">Your own game</a><a href="#moral">Cheat sheet</a>
+</nav>
+
+<!-- CHAPTERS 1-3 -->
+<section class="band" id="ch1"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Chapters 1 to 3</div>
+    <h2>Two rivals, one generator</h2>
+    <p>One tower on a hill, shared by two rival operators: <span class="r1">Sipho's</span> company and <span class="r2">Lerato's</span>. Load-shedding hits every night and the site has one diesel generator. Each evening each of them decides in secret: <span class="cg">contribute</span> diesel, or <span class="cb">free-ride</span> and let the other one pay.</p>
+    <p>The table is the morning scoreboard. Sipho picks a row, Lerato picks a column. Each cell holds two scores: <span class="r1">Sipho's first</span>, <span class="r2">Lerato's second</span>. Writing a decision out like this is called a <b>game in normal form</b>.</p>
+    <p><b>Try this:</b> click a cell to play one night. Then press <i>Think it through</i> and follow Sipho's reasoning one step at a time. Finally, pick the happy 3, 3 cell and press <i>Let them switch</i> to watch selfish players walk into the trap.</p>
+    <div class="math">
+      <h3>The maths, in plain code terms</h3>
+      <p>Call Sipho's score <b>a<sub>rc</sub></b> and Lerato's score <b>b<sub>rc</sub></b>, where r is the row and c the column (0 or 1). A <b>best response</b> is an argmax with the other player's move held fixed:</p>
+      <div class="eq">BR<sub>row</sub>(c) = { r : a<sub>rc</sub> = max<sub>r′</sub> a<sub>r′c</sub> }</div>
+      <div class="eq">BR<sub>col</sub>(r) = { c : b<sub>rc</sub> = max<sub>c′</sub> b<sub>rc′</sub> }</div>
+      <p>In the table a ring around a number means "this is a best response". The <span class="r1">blue arrows</span> show which way Sipho would switch, the <span class="r2">pink arrows</span> show Lerato.</p>
+      <p>A cell is a <b>Nash equilibrium</b> when both numbers in it are ringed: r ∈ BR<sub>row</sub>(c) and c ∈ BR<sub>col</sub>(r). Nobody gains by changing their own move alone.</p>
+      <p>A cell is <b>Pareto optimal</b> when no other cell gives one player more without giving the other less. Here 3, 3 is Pareto optimal and the equilibrium 1, 1 is not, because 3, 3 beats it for both. Smart players, bad result: that is the <b>Prisoner's Dilemma</b>.</p>
+      <p class="note">If free-riding is a best response to <em>every</em> move of the other player, it is a <b>dominant strategy</b>. Here it is: 5 &gt; 3 and 1 &gt; 0.</p>
+    </div>
+  </div>
+  <div class="panel" id="gw-gen"></div>
+</div></section>
+<hr class="sep">
+
+<!-- CHAPTER 4 -->
+<section class="band" id="ch4"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Chapter 4</div>
+    <h2>The 2 a.m. battery swap</h2>
+    <p>Two field teams, <span class="r1">North</span> and <span class="r2">South</span>, must swap a battery bank together. If both come at 02:00 the job is quick and each scores 4. If both come at 10:00 it is slower but safe, and each scores 2. If North comes at 02:00 alone, North scores 0 and sits in the cold.</p>
+    <p>Switch on <i>Nash equilibria</i> in the table: there are <b>two</b>. The scores alone can't tell you where the teams land.</p>
+    <p>Now use the trust slider below. It is North's belief that South will show up at 02:00. Going at 02:00 pays 4 × that belief. Going at 10:00 pays 2 whatever South does, because 10:00 scores 2 in both columns.</p>
+    <div class="panel" style="margin-top:14px">
+      <div class="ctl"><label for="trust"><span>North's belief that South comes at 02:00</span><b class="num" id="trustv">40%</b></label>
+        <input type="range" id="trust" min="0" max="100" value="40"></div>
+      <div class="presets"><button class="btn" data-b="0.2">Strangers (20%)</button><button class="btn" data-b="0.5">Coin flip (50%)</button><button class="btn" data-b="1">They phoned ahead (100%)</button></div>
+      <div id="trustbars" style="margin-top:12px"></div>
+      <div class="eq" id="trusteq"></div>
+      <p class="verdict" id="trustverdict"></p>
+    </div>
+  </div>
+  <div>
+    <div class="panel" id="gw-stag"></div>
+    <div class="math">
+      <h3>Where the tipping point comes from</h3>
+      <p>Call North's belief <b>β</b>. North's expected score for each choice is a weighted average over South's two columns:</p>
+      <div class="eq">E[02:00] = 4·β + 0·(1 − β) = 4β</div>
+      <div class="eq">E[10:00] = 2·β + 2·(1 − β) = 2</div>
+      <p>02:00 is worth it only when 4β &gt; 2, so β &gt; ½. Below 50% trust, the safe slot wins. That is why, without a phone call, both teams pick 10:00. <b>Trust and communication</b> decide the outcome, not the scores. Lab 4's learning agents hit exactly this problem.</p>
+      <p class="note">That ½ is also this game's mixed equilibrium. Scroll to <a href="#sandbox">Your own game</a>, load the battery swap and see q = 2 / 4.</p>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- CHAPTERS 5-6 -->
+<section class="band" id="ch5"><div class="in">
+  <div class="ch-grid">
+    <div class="story">
+      <div class="kicker">Chapters 5 and 6</div>
+      <h2>The contractor and the inspector</h2>
+      <p>Contractor <span class="r1">Bongani</span> is paid to test the batteries at every site. Inspector <span class="r2">Naledi</span> can inspect his work or trust him.</p>
+      <p>Pick any cell and press <i>Let them switch</i>. Naledi trusts, so he skips. He skips, so she inspects. She inspects, so he works. He works, so inspecting is wasted effort and she trusts again. They go round in a circle, and no cell is stable. Turn on <i>Nash equilibria</i>: none lights up.</p>
+      <p>Naledi's way out is to <b>randomise on purpose</b>: inspect a random share of sites, just enough that skipping stops paying. That is a <b>mixed strategy</b>. John Nash proved in 1950 that every finite game has an equilibrium once players may randomise.</p>
+    </div>
+    <div class="panel" id="gw-insp"></div>
+  </div>
+
+  <div class="panel" style="margin-top:28px">
+    <h3>Naledi's secret number: how often must she inspect?</h3>
+    <div class="ch-grid">
+      <div>
+        <div class="ctl"><label for="q"><span>Inspection rate <b>q</b> (share of sites Naledi checks)</span><b class="num" id="qv">10%</b></label>
+          <input type="range" id="q" min="0" max="1000" value="100"></div>
+        <div class="presets"><button class="btn" data-q="0.1">Boss cuts to 10%</button><button class="btn" data-q="0.2857142857142857">2 in 7 sites</button><button class="btn" data-q="0.5">Half the sites</button></div>
+        <div class="fig" id="qfig" style="margin-top:14px"><svg id="qsvg" role="img" aria-label="Bongani's expected score for working and skipping as the inspection rate changes"></svg></div>
+      </div>
+      <div>
+        <p style="margin-top:6px">Bongani doesn't know which sites get checked, so he compares <b>expected</b> scores: each outcome's score times its probability, added up. In code: <code>sum(p * score)</code>.</p>
+        <div class="eq" id="qwork"></div>
+        <div class="eq" id="qskip"></div>
+        <p class="verdict" id="qverdict"></p>
+        <div class="callout" id="qsimbox">
+          <button class="btn pri" id="qsim">Simulate 1,000 skipped tests at this rate</button>
+          <p id="qsimout" style="margin:10px 0 0">Expected value is just the long-run average. Press the button to check the formula with dice.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top:22px">
+    <div class="math" style="margin-top:0">
+      <h3>Solving for q: make Bongani indifferent</h3>
+      <p>Naledi picks q so that working and skipping pay Bongani the same. Then he has no reason to cheat.</p>
+      <div class="eq">1 = −4q + 3(1 − q)</div>
+      <div class="eq">1 = 3 − 7q</div>
+      <div class="eq">7q = 2 &nbsp;⇒&nbsp; q = <span class="frac"><span>2</span><span>7</span></span> ≈ 0.286</div>
+      <p>So checking about <b>29%</b> of sites is enough. The general formula for any 2×2 game gives the same answer:</p>
+      <div class="eq">q = <span class="frac"><span>a<sub>11</sub> − a<sub>01</sub></span><span>a<sub>00</sub> − a<sub>01</sub> − a<sub>10</sub> + a<sub>11</sub></span></span> = <span class="frac"><span>3 − 1</span><span>1 − 1 − (−4) + 3</span></span> = <span class="frac"><span>2</span><span>7</span></span></div>
+    </div>
+    <div class="math" style="margin-top:0;border-left-color:var(--p2)">
+      <h3>And Bongani's side: p = 5/6</h3>
+      <p>Bongani's work rate <b>p</b> must make Naledi indifferent between inspecting and trusting, or she would always pick one.</p>
+      <div class="ctl"><label for="p"><span>Bongani works on <b>p</b> of sites</span><b class="num" id="pv">83.3%</b></label>
+        <input type="range" id="p" min="0" max="1000" value="833"></div>
+      <div id="pbars"></div>
+      <div class="eq" id="peq"></div>
+      <div class="eq">p = <span class="frac"><span>b<sub>11</sub> − b<sub>10</sub></span><span>b<sub>00</sub> − b<sub>10</sub> − b<sub>01</sub> + b<sub>11</sub></span></span> = <span class="frac"><span>−3 − 2</span><span>−1 − 2 − 0 + (−3)</span></span> = <span class="frac"><span>−5</span><span>−6</span></span> = <span class="frac"><span>5</span><span>6</span></span> ≈ 0.833</div>
+      <p class="note">Read it together: Naledi checks about 29% of sites, and Bongani then works about 83% of the time.</p>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- CHAPTER 7 -->
+<section class="band" id="ch7"><div class="in">
+  <div class="ch-grid">
+    <div class="story">
+      <div class="kicker">Chapter 7</div>
+      <h2>Night after night</h2>
+      <p>Back on the hill, Sipho and Lerato realise they will share the generator for years. Lerato announces a rule: "I'll contribute tonight. After that, I'll do whatever you did last night." That's <b>tit-for-tat</b>. Cheat, and you pay for it tomorrow.</p>
+      <p>This is the same round-robin you build in Lab 3: every strategy meets every other strategy once, for a number of nights, using the 3 / 0 / 5 / 1 scoreboard. <b>Noise</b> flips a move by accident (a lost radio message).</p>
+      <p><b>Try this:</b> set nights to 1, then 10, then 50. Then untick <i>always-contribute</i> and <i>random</i>, the easy prey, and watch the leaderboard change.</p>
+    </div>
+    <div class="panel">
+      <div class="two" style="gap:10px 18px">
+        <div class="ctl" style="margin:0"><label for="nights"><span>Nights per match</span><b class="num" id="nightsv">10</b></label><input type="range" id="nights" min="1" max="50" value="10"></div>
+        <div class="ctl" style="margin:0"><label for="noise"><span>Noise</span><b class="num" id="noisev">0%</b></label><input type="range" id="noise" min="0" max="20" value="0"></div>
+      </div>
+      <div class="ents" id="ents" style="margin:10px 0"></div>
+      <div class="lb" id="lb"></div>
+      <p class="callout" id="lbnote" style="margin-bottom:0"></p>
+      <div class="gw-btns"><button class="btn" id="reseed">Reshuffle the luck</button></div>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top:26px">
+    <div class="panel">
+      <h3>Head to head</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px"><select id="hA" aria-label="First strategy"></select><span>vs</span><select id="hB" aria-label="Second strategy"></select></div>
+      <div class="rib" id="hrib"></div>
+      <p id="hsum" style="margin-top:10px"></p>
+      <div class="legend"><span><span class="dot" style="background:var(--good)"></span> contribute</span><span><span class="dot" style="background:var(--bad)"></span> free-ride</span></div>
+    </div>
+    <div class="panel">
+      <h3>Take Sipho's place</h3>
+      <p class="note" style="margin-bottom:10px">You play 10 nights against a hidden strategy. Can you spot who it is?</p>
+      <div class="gw-btns" style="margin-top:0"><button class="btn" id="youC" style="border-color:var(--good)">Contribute</button><button class="btn" id="youF" style="border-color:var(--bad)">Free-ride</button><button class="btn" id="youNew">New opponent</button></div>
+      <div class="rib" id="yrib" style="margin-top:12px"></div>
+      <p id="ysum" style="margin-top:10px"></p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:22px">
+    <h3>What if winners multiply? Axelrod's ecology</h3>
+    <p class="note">Each generation, a strategy's share grows in proportion to its average score against the current population (including copies of itself). Uses the entrants, nights and noise you set above.</p>
+    <div class="fig" id="efig" style="height:300px"><svg id="esvg" role="img" aria-label="Share of each strategy over 60 generations"></svg></div>
+    <div class="legend" id="elegend"></div>
+    <p id="enote" style="margin:10px 0 0"></p>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- SANDBOX -->
+<section class="band" id="sandbox"><div class="in ch-grid">
+  <div>
+    <div class="kicker">Lab 3 warm-up</div>
+    <h2>Your own game</h2>
+    <p>Type any payoffs and the page finds the best responses, pure Nash equilibria, Pareto optimal cells and the mixed equilibrium, with the formula worked out. Use it to check your <code>equilibria.ts</code> answers in Lab 3.</p>
+    <div class="presets" id="sbpre" style="margin-bottom:12px"></div>
+    <div class="inp" id="sbin"></div>
+    <div class="math" id="sbsum"></div>
+    <h3 style="margin-top:20px">As a Lab 3 <code>Game</code> object</h3>
+    <pre id="sbts"></pre>
+  </div>
+  <div class="panel" id="gw-sb"></div>
+</div></section>
+
+<!-- MORAL -->
+<section class="band moral" id="moral"><div class="in">
+  <h2>The moral of the hill</h2>
+  <p style="max-width:62ch">Nash tells you where selfish agents end up. Pareto tells you whether that is a good place. When the two disagree, change the rules of the game: repeat it, inspect at random, or let the agents talk.</p>
+  <div class="cheat" style="margin-top:18px">
+    <div><h3>Best response and Nash</h3><p>Hold the other move fixed, take the argmax. A cell where both moves are best responses is a Nash equilibrium. Check one cell in O(1); a 2×2 game has 4 cells.</p></div>
+    <div><h3>Mixed equilibrium (2×2)</h3><p>q = (a<sub>11</sub> − a<sub>01</sub>) / (a<sub>00</sub> − a<sub>01</sub> − a<sub>10</sub> + a<sub>11</sub>)<br>p = (b<sub>11</sub> − b<sub>10</sub>) / (b<sub>00</sub> − b<sub>10</sub> − b<sub>01</sub> + b<sub>11</sub>)<br>Valid only if strictly between 0 and 1.</p></div>
+    <div><h3>Repeated games</h3><p>One night: free-riding dominates. Many nights against the same player: reciprocity like tit-for-tat pays, because tonight's cheat is punished tomorrow.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const M="−";
+const fx=(v,d=2)=>(v<0?M:"")+Math.abs(v).toFixed(d);
+const fi=v=>(v<0?M:"")+Math.abs(v);
+const par=v=>v<0?"("+M+Math.abs(v)+")":String(v);
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const isInt=v=>Number.isInteger(v);
+function frac(n,d){if(isInt(n)&&isInt(d)){if(d<0){n=-n;d=-d}const g=gcd(n,d);n/=g;d/=g;if(d===1)return fi(n);return `<span class="frac"><span>${fi(n)}</span><span>${d}</span></span>`}return fx(n/d,3)}
+const pct=v=>(v*100).toFixed(1).replace(/\.0$/,"")+"%";
+
+/* ---------- games ---------- */
+const GAMES={
+ gen:{key:"gen",name:"Generator sharing",rowP:"Sipho",colP:"Lerato",rows:["contribute","free-ride"],cols:["contribute","free-ride"],P:[[[3,3],[0,5]],[[5,0],[1,1]]]},
+ stag:{key:"stag",name:"Maintenance window",rowP:"North",colP:"South",rows:["02:00","10:00"],cols:["02:00","10:00"],P:[[[4,4],[0,2]],[[2,0],[2,2]]]},
+ insp:{key:"insp",name:"Site inspection",rowP:"Bongani",colP:"Naledi",rows:["work","skip"],cols:["inspect","trust"],P:[[[1,-1],[1,0]],[[-4,2],[3,-3]]]}
+};
+const clone=g=>JSON.parse(JSON.stringify(g));
+
+function analyse(g){
+ const A=(r,c)=>g.P[r][c][0],B=(r,c)=>g.P[r][c][1];
+ const brA=(r,c)=>A(r,c)>=A(1-r,c), brB=(r,c)=>B(r,c)>=B(r,1-c);
+ const cells=[[0,0],[0,1],[1,0],[1,1]];
+ const nash=cells.filter(([r,c])=>brA(r,c)&&brB(r,c));
+ const pareto=cells.filter(([r,c])=>!cells.some(([r2,c2])=>A(r2,c2)>=A(r,c)&&B(r2,c2)>=B(r,c)&&(A(r2,c2)>A(r,c)||B(r2,c2)>B(r,c))));
+ const domRow=[0,1].find(r=>A(r,0)>A(1-r,0)&&A(r,1)>A(1-r,1));
+ const domCol=[0,1].find(c=>B(0,c)>B(0,1-c)&&B(1,c)>B(1,1-c));
+ return {A,B,brA,brB,nash,pareto,domRow,domCol};
+}
+
+/* mixed equilibrium, worked */
+function mixedHTML(g){
+ const [[[a00,b00],[a01,b01]],[[a10,b10],[a11,b11]]]=g.P;
+ const nq=a11-a01,dq=a00-a01-a10+a11,np=b11-b10,dp=b00-b10-b01+b11;
+ const res=(n,d)=>{if(d===0)return `<span class="no">denominator is 0, so no fully mixed equilibrium</span>`;const v=n/d;const f=(isInt(n)&&isInt(d)&&d>0&&gcd(n,d)===1&&d!==1)?"":frac(n,d);const ok=v>0&&v<1;return `${f}${isInt(n/d)?"":(f?" ≈ ":"≈ ")+fx(v,3)} <span class="${ok?"ok":"no"}">${ok?"valid (between 0 and 1)":"outside 0 to 1, so no fully mixed equilibrium"}</span>`};
+ return `<p><b>q</b> = chance ${g.colP} plays <i>${g.cols[0]}</i>, set so ${g.rowP} is indifferent between rows.</p>
+ <div class="eq">q = <span class="frac"><span>${fi(a11)} ${M} ${par(a01)}</span><span>${fi(a00)} ${M} ${par(a01)} ${M} ${par(a10)} + ${par(a11)}</span></span> = <span class="frac"><span>${fi(nq)}</span><span>${fi(dq)}</span></span> ${dq?(res(nq,dq).startsWith("≈")?"":"= "):"→ "}${res(nq,dq)}</div>
+ <p><b>p</b> = chance ${g.rowP} plays <i>${g.rows[0]}</i>, set so ${g.colP} is indifferent between columns.</p>
+ <div class="eq">p = <span class="frac"><span>${fi(b11)} ${M} ${par(b10)}</span><span>${fi(b00)} ${M} ${par(b10)} ${M} ${par(b01)} + ${par(b11)}</span></span> = <span class="frac"><span>${fi(np)}</span><span>${fi(dp)}</span></span> ${dp?(res(np,dp).startsWith("≈")?"":"= "):"→ "}${res(np,dp)}</div>`;
+}
+
+/* ---------- payoff table widget ---------- */
+function makeGame(el,g,opt={}){
+ const st={g,sel:null,show:{br:!!opt.br,nash:!!opt.nash,pareto:false},step:-1,timer:null,steps:[]};
+ el.innerHTML=`<div class="gw-tog"><label><input type="checkbox" data-t="br"${st.show.br?" checked":""}> Best-response arrows</label><label><input type="checkbox" data-t="nash"${st.show.nash?" checked":""}> Nash equilibria</label><label><input type="checkbox" data-t="pareto"> Pareto optimal</label></div>
+ <div class="gw-wrap"><div class="gw-grid"></div><div class="tok" hidden></div></div>
+ <div class="gw-btns"><button class="btn" data-a="prev" aria-label="Previous step">◀</button><button class="btn pri" data-a="next">Think it through ▶</button><button class="btn" data-a="play">Let them switch</button><button class="btn" data-a="reset">Reset</button></div>
+ <p class="gw-say" aria-live="polite"></p><ol class="gw-log"></ol>`;
+ const grid=el.querySelector(".gw-grid"),tok=el.querySelector(".tok"),say=el.querySelector(".gw-say"),log=el.querySelector(".gw-log"),wrap=el.querySelector(".gw-wrap");
+ const nextB=el.querySelector('[data-a=next]');
+ function buildSteps(){
+  const g=st.g,X=analyse(g),{A,B}=X,s=[];
+  const best=(x,y)=>x>y?0:y>x?1:-1;
+  [0,1].forEach(c=>{const b=best(A(0,c),A(1,c));
+   s.push({t:`Suppose <span class="r2">${g.colP}</span> plays <i>${g.cols[c]}</i>. <span class="r1">${g.rowP}</span> compares ${fi(A(0,c))} from <i>${g.rows[0]}</i> with ${fi(A(1,c))} from <i>${g.rows[1]}</i>. ${b<0?"It's a tie, so both rows are best responses.":`Best response: <i>${g.rows[b]}</i>.`}`,hl:["a0"+c,"a1"+c],rv:["v"+c]})});
+  s.push({t:X.domRow!==undefined?`<span class="r1">${g.rowP}</span> prefers <i>${g.rows[X.domRow]}</i> whatever <span class="r2">${g.colP}</span> does. That is a <b>dominant strategy</b>.`:`<span class="r1">${g.rowP}</span>'s best move depends on what <span class="r2">${g.colP}</span> does, so there is no dominant strategy.`,hl:[],rv:[]});
+  [0,1].forEach(r=>{const b=best(B(r,0),B(r,1));
+   s.push({t:`Now suppose <span class="r1">${g.rowP}</span> plays <i>${g.rows[r]}</i>. <span class="r2">${g.colP}</span> compares ${fi(B(r,0))} from <i>${g.cols[0]}</i> with ${fi(B(r,1))} from <i>${g.cols[1]}</i>. ${b<0?"A tie: both columns are best responses.":`Best response: <i>${g.cols[b]}</i>.`}`,hl:["b"+r+"0","b"+r+"1"],rv:["h"+r]})});
+  s.push({t:X.domCol!==undefined?`<span class="r2">${g.colP}</span> prefers <i>${g.cols[X.domCol]}</i> whatever happens: a dominant strategy too.`:`<span class="r2">${g.colP}</span> has no dominant strategy.`,hl:[],rv:[]});
+  const nm=([r,c])=>`(${g.rows[r]}, ${g.cols[c]})`;
+  s.push({t:X.nash.length?`Look for cells where <b>both</b> numbers are ringed: ${X.nash.map(nm).join(" and ")}. Nobody gains by switching alone, so ${X.nash.length>1?"each is a":"it is the"} <b>Nash equilibrium</b>.`:`No cell has both numbers ringed. Follow the arrows: they go round in a circle. There is <b>no pure Nash equilibrium</b>, so the players need a mixed strategy.`,hl:[],rv:["nash"]});
+  const bad=X.nash.filter(n=>!X.pareto.some(p=>p[0]===n[0]&&p[1]===n[1]));
+  let pt=`Pareto optimal cells (no other cell is better for one without being worse for the other): ${X.pareto.map(nm).join(", ")}.`;
+  if(bad.length){const [r,c]=bad[0];const better=X.pareto.find(([r2,c2])=>A(r2,c2)>=A(r,c)&&B(r2,c2)>=B(r,c));pt+=` The equilibrium ${nm(bad[0])} is <b>not</b> Pareto optimal${better?`: ${nm(better)} gives ${fi(A(...better))}, ${fi(B(...better))}, better for both`:""}. Selfish reasoning lands somewhere worse.`}
+  else if(X.nash.length)pt+=` Every equilibrium here is Pareto optimal${X.nash.length>1?", but one is better than the other for both":""}.`;
+  s.push({t:pt,hl:[],rv:["pareto"]});
+  st.steps=s;
+ }
+ function render(){
+  const g=st.g,X=analyse(g),{A,B}=X;
+  const rv=new Set();if(st.step>=0)for(let i=0;i<=st.step;i++)st.steps[i].rv.forEach(k=>rv.add(k));
+  const hl=new Set(st.step>=0?st.steps[st.step].hl:[]);
+  const showBR=k=>st.show.br||rv.has(k);
+  const showN=st.show.nash||rv.has("nash"),showP=st.show.pareto||rv.has("pareto");
+  const inHl=(r,c)=>hl.size===0||hl.has("a"+r+c)||hl.has("b"+r+c);
+  let h=`<div class="corner"><span class="r1">${g.rowP}</span> picks a row<br><span class="r2">${g.colP}</span> picks a column</div><div class="colh" style="grid-column:2">${g.cols[0]}</div><div></div><div class="colh" style="grid-column:4">${g.cols[1]}</div>`;
+  [0,1].forEach(r=>{
+   const gr=r?4:2;
+   h+=`<div class="rowh" style="grid-row:${gr};grid-column:1">${g.rows[r]}</div>`;
+   [0,1].forEach(c=>{
+    const isN=X.nash.some(n=>n[0]===r&&n[1]===c),isP=X.pareto.some(n=>n[0]===r&&n[1]===c);
+    const mA=X.brA(r,c)&&showBR("v"+c),mB=X.brB(r,c)&&showBR("h"+r);
+    h+=`<button class="cell${showN&&isN?" isn":""}${inHl(r,c)?"":" dim"}" style="grid-row:${gr};grid-column:${c?4:2}" data-r="${r}" data-c="${c}" aria-label="${g.rowP} ${g.rows[r]}, ${g.colP} ${g.cols[c]}: ${A(r,c)} and ${B(r,c)}"><span class="pay"><b class="a${mA?" mk":""}${hl.has("a"+r+c)?" hl":""}">${fi(A(r,c))}</b>, <b class="b${mB?" mk":""}${hl.has("b"+r+c)?" hl":""}">${fi(B(r,c))}</b></span><span class="tags">${showN&&isN?'<span class="tag n">Nash</span>':""}${showP&&isP?'<span class="tag p">Pareto</span>':""}</span></button>`;
+   });
+   const d=B(r,0)-B(r,1);
+   h+=`<div class="arr h${showBR("h"+r)?" on":""}" style="grid-row:${gr};grid-column:3" title="${g.colP}'s preference">${d>0?"←":d<0?"→":"↔"}</div>`;
+  });
+  [0,1].forEach(c=>{const d=A(0,c)-A(1,c);h+=`<div class="arr v${showBR("v"+c)?" on":""}" style="grid-row:3;grid-column:${c?4:2}" title="${g.rowP}'s preference">${d>0?"↑":d<0?"↓":"↕"}</div>`});
+  grid.innerHTML=h;
+  el.querySelectorAll(".gw-tog input").forEach(i=>i.checked=st.show[i.dataset.t]);
+  nextB.textContent=st.step<0?"Think it through ▶":st.step>=st.steps.length-1?"Start again ↺":`Step ${st.step+2} of ${st.steps.length} ▶`;
+  el.querySelector('[data-a=prev]').disabled=st.step<=0;
+  placeTok();
+ }
+ function placeTok(){
+  if(!st.sel){tok.hidden=true;return}
+  const cell=grid.querySelector(`.cell[data-r="${st.sel[0]}"][data-c="${st.sel[1]}"]`);if(!cell)return;
+  tok.hidden=false;tok.style.width=cell.offsetWidth+6+"px";tok.style.height=cell.offsetHeight+6+"px";
+  tok.style.transform=`translate(${cell.offsetLeft-3}px,${cell.offsetTop-3}px)`;
+ }
+ const ro=new ResizeObserver(placeTok);ro.observe(wrap);
+ function stop(){if(st.timer){clearTimeout(st.timer);st.timer=null}}
+ function choose(r,c,quiet){
+  st.sel=[r,c];const g=st.g,X=analyse(g);
+  if(!quiet)say.innerHTML=(opt.describe?opt.describe(r,c,g):`<span class="r1">${g.rowP}</span> plays <i>${g.rows[r]}</i>, <span class="r2">${g.colP}</span> plays <i>${g.cols[c]}</i>.`)+` Scores: <span class="r1">${fi(X.A(r,c))}</span> and <span class="r2">${fi(X.B(r,c))}</span>.`;
+  placeTok();opt.onSelect&&opt.onSelect(r,c);
+ }
+ function play(){
+  stop();log.innerHTML="";st.step=-1;render();
+  if(!st.sel)choose(0,0,true);
+  const g=st.g,X=analyse(g);let [r,c]=st.sel,turn=0,moves=0;const seen=new Set();
+  say.innerHTML=`Start at (${g.rows[r]}, ${g.cols[c]}). Each turn, a player who can score more by switching alone does so.`;
+  const add=t=>{const li=document.createElement("li");li.innerHTML=t;log.appendChild(li)};
+  const tick=()=>{
+   const rowGain=X.A(1-r,c)>X.A(r,c),colGain=X.B(r,1-c)>X.B(r,c);
+   const order=turn?["col","row"]:["row","col"];
+   const m=order.find(k=>k==="row"?rowGain:colGain);
+   if(!m){add(`Nobody can gain by switching alone. Stuck at <b>(${g.rows[r]}, ${g.cols[c]})</b>: a Nash equilibrium.`);say.innerHTML=`They ended at <span class="r1">${fi(X.A(r,c))}</span>, <span class="r2">${fi(X.B(r,c))}</span>.`+(opt.endNote?" "+opt.endNote(r,c):"");st.timer=null;return}
+   const key=r+","+c+","+m;
+   if(seen.has(key)||moves>=8){add(`Back where they started. This loops forever: <b>no pure equilibrium</b>.`);say.innerHTML=`No cell is stable. The way out is a mixed strategy: randomise on purpose.`;st.timer=null;return}
+   seen.add(key);
+   if(m==="row"){const o=X.A(r,c);r=1-r;add(`<span class="r1">${g.rowP}</span> switches to <i>${g.rows[r]}</i>: ${fi(o)} → ${fi(X.A(r,c))}`);turn=1}
+   else{const o=X.B(r,c);c=1-c;add(`<span class="r2">${g.colP}</span> switches to <i>${g.cols[c]}</i>: ${fi(o)} → ${fi(X.B(r,c))}`);turn=0}
+   moves++;st.sel=[r,c];placeTok();opt.onSelect&&opt.onSelect(r,c);
+   st.timer=setTimeout(tick,1100);
+  };
+  st.timer=setTimeout(tick,700);
+ }
+ el.addEventListener("click",e=>{
+  const cell=e.target.closest(".cell");
+  if(cell){stop();log.innerHTML="";choose(+cell.dataset.r,+cell.dataset.c);return}
+  const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
+  if(a==="next"){stop();log.innerHTML="";st.step=st.step>=st.steps.length-1?-1:st.step+1;if(st.step<0){say.innerHTML="";}else say.innerHTML=st.steps[st.step].t;render()}
+  if(a==="prev"&&st.step>0){st.step--;say.innerHTML=st.steps[st.step].t;render()}
+  if(a==="play")play();
+  if(a==="reset"){stop();st.step=-1;st.sel=null;log.innerHTML="";say.innerHTML="";st.show={br:!!opt.br,nash:!!opt.nash,pareto:false};render();opt.onSelect&&opt.onSelect(null)}
+ });
+ el.addEventListener("change",e=>{const t=e.target.dataset.t;if(t){st.show[t]=e.target.checked;render()}});
+ buildSteps();render();
+ return {setGame(g2){stop();st.g=g2;st.step=-1;log.innerHTML="";say.innerHTML="";buildSteps();render()}};
+}
+
+/* ---------- hero scene ---------- */
+{
+ const tw=$("#tower");let d="M585 330 L597 110 M615 330 L603 110 ";
+ for(let i=0;i<10;i++){const y1=330-i*22,y2=y1-22,w1=15-i*1.2,w2=15-(i+1)*1.2;d+=`M${600-w1} ${y1} L${600+w2} ${y2} M${600+w1} ${y1} L${600-w2} ${y2} `}
+ tw.innerHTML=`<path d="${d}"/><path d="M597 110 L600 92 L603 110" />`;
+ let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ $("#stars").innerHTML=Array.from({length:70},()=>`<circle cx="${(rnd()*1200).toFixed(0)}" cy="${(rnd()*200).toFixed(0)}" r="${(rnd()*1.4+.4).toFixed(1)}" opacity="${(rnd()*.6+.3).toFixed(2)}"/>`).join("");
+ $("#town").innerHTML=Array.from({length:40},()=>`<rect x="${(rnd()*1200).toFixed(0)}" y="${(345+rnd()*25).toFixed(0)}" width="3" height="3" opacity="${(rnd()*.5+.2).toFixed(2)}"/>`).join("");
+}
+function scene(r,c){
+ const lit=r!==null&&r!==undefined&&(r===0||c===0);
+ $("#signal").setAttribute("opacity",lit?"1":"0");
+ $("#beacon").setAttribute("fill",lit?"#ff4d5e":"#4a2228");
+ $("#genlamp").setAttribute("fill",lit?"#7dff9e":"#5a2a2a");
+ $("#genglow").setAttribute("opacity",lit?"1":"0");
+ $("#w1").setAttribute("fill",r===null||r===undefined?"#3a3a48":r===0?"#ffd166":"#3a3a48");
+ $("#w2").setAttribute("fill",r===null||r===undefined?"#3a3a48":c===0?"#ffd166":"#3a3a48");
+ const t=$("#tonight");
+ if(r===null||r===undefined){t.textContent="Tonight: nobody has decided yet. Pick a cell in Chapter 1 to see what happens to the tower.";return}
+ const P=GAMES.gen.P[r][c],m=["contributes","free-rides"];
+ t.textContent=`Tonight: Sipho ${m[r]}, Lerato ${m[c]}. ${lit?"The tower stays up.":"The generator runs dry and the tower goes dark."} Scores ${P[0]} and ${P[1]}.`;
+}
+
+makeGame($("#gw-gen"),GAMES.gen,{
+ onSelect:(r,c)=>scene(r,c),
+ describe:(r,c)=>[["Both pour in diesel. The tower stays up all night.","Sipho pours, Lerato free-rides on his diesel. Lerato saves money."],["Lerato pours, Sipho free-rides on her diesel. Sipho saves money.","Nobody pours. The generator dies and customers are furious."]][r][c],
+ endNote:(r,c)=>r===1&&c===1?"Both knew 3, 3 was possible. That's the trap.":""
+});
+makeGame($("#gw-stag"),GAMES.stag,{describe:(r,c)=>r===c?(r?"Both come at 10:00. Slow but safe.":"Both come at 02:00. Quick job, nobody notices."):`${r===0?"North":"South"} comes at 02:00 alone and sits in the cold.`});
+makeGame($("#gw-insp"),GAMES.insp,{br:true,describe:(r,c)=>[["Bongani works and Naledi inspects: the check was wasted effort.","Bongani works and Naledi trusts him. Everyone's happy, for now."],["Bongani skips and Naledi catches him. Penalty.","Bongani skips and Naledi trusts him. He gets away with it."]][r][c]});
+
+/* ---------- chapter 4: trust ---------- */
+function bars(el,rows,max,min=0){el.innerHTML=rows.map(([n,v,col])=>{const w=Math.max(0,(v-min)/(max-min)*100);return `<div class="barrow"><span>${n}</span><div class="bartrack"><div class="barfill" style="width:${w}%;background:${col}"></div></div><span class="v">${fx(v,2)}</span></div>`}).join("")}
+function trust(b){
+ $("#trust").value=Math.round(b*100);$("#trustv").textContent=pct(b);
+ const e2=4*b,e10=2;
+ bars($("#trustbars"),[["Go at 02:00",e2,"var(--p1)"],["Go at 10:00",e10,"var(--mute)"]],4);
+ $("#trusteq").innerHTML=`E[02:00] = 4 × ${fx(b,2)} + 0 × ${fx(1-b,2)} = <b>${fx(e2,2)}</b> &nbsp; vs &nbsp; E[10:00] = <b>2.00</b>`;
+ $("#trustverdict").innerHTML=e2>e10?`North goes at 02:00. Enough trust to take the risk.`:e2<e10?`North plays safe and goes at 10:00.`:`Exactly 50%: North doesn't care. That's the tipping point.`;
+}
+$("#trust").addEventListener("input",e=>trust(e.target.value/100));
+document.querySelectorAll("[data-b]").forEach(b=>b.addEventListener("click",()=>trust(+b.dataset.b)));
+trust(.4);
+
+/* ---------- chapter 5-6: inspection rate ---------- */
+let Q=.1;
+const qsvg=$("#qsvg"),qfig=$("#qfig");
+function drawQ(){
+ const W=qfig.clientWidth,H=qfig.clientHeight;if(!W)return;
+ const L=44,R=16,T=30,B=36,x=q=>L+q*(W-L-R),y=v=>T+(3.5-v)/(8)*(H-T-B);
+ const q0=2/7,narrow=W<520;
+ let s=`<rect x="${L}" y="${T}" width="${x(q0)-L}" height="${H-T-B}" fill="var(--bad)" opacity=".08"/><rect x="${x(q0)}" y="${T}" width="${x(1)-x(q0)}" height="${H-T-B}" fill="var(--good)" opacity=".08"/>`;
+ [-4,-2,0,2].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+5}" text-anchor="end" font-size="13" fill="var(--mute)">${fi(v)}</text>`});
+ (narrow?[0,.5,1]:[0,.25,.5,.75,1]).forEach(v=>s+=`<text x="${x(v)}" y="${H-12}" text-anchor="middle" font-size="13" fill="var(--mute)">${v*100}%</text>`);
+ s+=`<text x="${L+6}" y="${T-10}" font-size="13" fill="var(--bad)" font-weight="600">skipping pays more</text><text x="${W-R}" y="${T-10}" text-anchor="end" font-size="13" fill="var(--good)" font-weight="600">working pays more</text>`;
+ s+=`<line x1="${x(0)}" x2="${x(1)}" y1="${y(1)}" y2="${y(1)}" stroke="var(--good)" stroke-width="3.5"/><line x1="${x(0)}" x2="${x(1)}" y1="${y(3)}" y2="${y(-4)}" stroke="var(--bad)" stroke-width="3.5"/>`;
+ s+=`<text x="${x(.62)}" y="${y(1)-10}" font-size="14" font-weight="700" fill="var(--good)">work: always 1</text><text x="${x(.5)+10}" y="${y(3-3.5)+20}" font-size="14" font-weight="700" fill="var(--bad)">skip: 3 ${M} 7q</text>`;
+ s+=`<circle cx="${x(q0)}" cy="${y(1)}" r="6" fill="var(--ink)"/><text x="${x(q0)-10}" y="${y(1)+26}" text-anchor="end" font-size="14" font-weight="700" fill="var(--ink)">q = 2/7 ≈ 28.6%</text>`;
+ const sk=3-7*Q;
+ s+=`<line x1="${x(Q)}" x2="${x(Q)}" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="4 4"/><circle cx="${x(Q)}" cy="${y(sk)}" r="7" fill="var(--bad)" stroke="var(--bg)" stroke-width="2"/><circle cx="${x(Q)}" cy="${y(1)}" r="7" fill="var(--good)" stroke="var(--bg)" stroke-width="2"/>`;
+ qsvg.setAttribute("viewBox",`0 0 ${W} ${H}`);qsvg.innerHTML=s;
+}
+const qro=new ResizeObserver(drawQ);qro.observe(qfig);
+function setQ(q){
+ Q=q;$("#q").value=Math.round(q*1000);$("#qv").textContent=Math.abs(q-2/7)<1e-9?"2/7 ≈ 28.6%":pct(q);
+ const sk=-4*q+3*(1-q);
+ $("#qwork").innerHTML=`E[work] = 1 × ${fx(q,3)} + 1 × ${fx(1-q,3)} = <b class="cg">1.00</b>`;
+ $("#qskip").innerHTML=`E[skip] = ${M}4 × ${fx(q,3)} + 3 × ${fx(1-q,3)} = ${fx(-4*q,2)} + ${fx(3*(1-q),2)} = <b class="cb">${fx(sk,2)}</b>`;
+ $("#qverdict").innerHTML=Math.abs(sk-1)<1e-9?`Skipping pays exactly 1, the same as working. Cheating gains Bongani nothing.`:sk>1?`Skipping pays ${fx(sk,2)} against 1 for working, so Bongani skips every time.`:`Working pays more (1 against ${fx(sk,2)}), so Bongani does the work.`;
+ $("#qsimout").textContent="Expected value is just the long-run average. Press the button to check the formula with dice.";
+ drawQ();
+}
+$("#q").addEventListener("input",e=>setQ(e.target.value/1000));
+document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>setQ(+b.dataset.q)));
+$("#qsim").addEventListener("click",()=>{let caught=0,tot=0;for(let i=0;i<1000;i++){if(Math.random()<Q){caught++;tot-=4}else tot+=3}
+ $("#qsimout").innerHTML=`Caught on <b>${caught}</b> of 1,000 sites (${pct(caught/1000)}). Total ${fi(tot)}, so the average per skipped test was <b>${fx(tot/1000,2)}</b>. The formula says <b>${fx(3-7*Q,2)}</b>. Press again: it wobbles around the formula.`});
+setQ(.1);
+
+function setP(p){
+ $("#p").value=Math.round(p*1000);$("#pv").textContent=pct(p);
+ const ei=-1*p+2*(1-p),et=0*p-3*(1-p);
+ bars($("#pbars"),[["Inspect",ei,"var(--p2)"],["Trust",et,"var(--mute)"]],2,-3);
+ $("#peq").innerHTML=`E[inspect] = ${M}1 × ${fx(p,3)} + 2 × ${fx(1-p,3)} = <b>${fx(ei,2)}</b>; &nbsp; E[trust] = 0 × ${fx(p,3)} ${M} 3 × ${fx(1-p,3)} = <b>${fx(et,2)}</b>`;
+}
+$("#p").addEventListener("input",e=>setP(e.target.value/1000));
+setP(5/6);$("#pv").textContent="5/6 ≈ 83.3%";
+
+/* ---------- chapter 7: tournament ---------- */
+const PAY={CC:3,CF:0,FC:5,FF:1};
+const last=h=>h[h.length-1];
+const STRATS=[
+ {id:"always-contribute",col:"#6fa8e8",on:1,d:"Always contributes.",f:()=>"C"},
+ {id:"always-free-ride",col:"#d23b46",on:1,d:"Always free-rides.",f:()=>"F"},
+ {id:"random",col:"#8a8f98",on:1,d:"Flips a coin.",f:(h,r)=>r()<.5?"C":"F"},
+ {id:"tit-for-tat",col:"#0a8a58",on:1,d:"Contributes first, then copies your last move.",f:h=>h.length?last(h).them:"C"},
+ {id:"grudger",col:"#7a3fc4",on:1,d:"Contributes until you free-ride once, then never forgives.",f:h=>h.some(x=>x.them==="F")?"F":"C"},
+ {id:"pavlov",col:"#d49b00",on:1,d:"Win-stay, lose-shift: repeats a move that scored 3 or more.",f:h=>{if(!h.length)return"C";const l=last(h);return PAY[l.me+l.them]>=3?l.me:(l.me==="C"?"F":"C")}},
+ {id:"tit-for-two-tats",col:"#2f7fa0",on:0,d:"Only retaliates after two free-rides in a row.",f:h=>h.length>=2&&h[h.length-1].them==="F"&&h[h.length-2].them==="F"?"F":"C"},
+ {id:"suspicious-tft",col:"#b4237d",on:0,d:"Tit-for-tat that free-rides on the first night.",f:h=>h.length?last(h).them:"F"}
+];
+const byId=Object.fromEntries(STRATS.map(s=>[s.id,s]));
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+let SEED=1;
+function match(a,b,n,noise,seed){
+ const r=rng(seed),ha=[],hb=[];let sa=0,sb=0;
+ const flip=m=>r()<noise?(m==="C"?"F":"C"):m;
+ for(let i=0;i<n;i++){const ma=flip(a.f(ha,r)),mb=flip(b.f(hb,r));sa+=PAY[ma+mb];sb+=PAY[mb+ma];ha.push({me:ma,them:mb});hb.push({me:mb,them:ma})}
+ return {sa,sb,ma:ha.map(x=>x.me),mb:hb.map(x=>x.me)};
+}
+const ents=$("#ents");
+ents.innerHTML=STRATS.map(s=>`<label title="${s.d}"><input type="checkbox" data-s="${s.id}"${s.on?" checked":""}><span class="dot" style="background:${s.col}"></span>${s.id}</label>`).join("");
+const opts=STRATS.map(s=>`<option value="${s.id}">${s.id}</option>`).join("");
+$("#hA").innerHTML=opts;$("#hB").innerHTML=opts;$("#hA").value="tit-for-tat";$("#hB").value="always-free-ride";
+const nightsN=()=>+$("#nights").value,noiseN=()=>$("#noise").value/100;
+function entrants(){return STRATS.filter(s=>ents.querySelector(`[data-s="${s.id}"]`).checked)}
+function tourney(){
+ const E=entrants(),n=nightsN(),z=noiseN();
+ $("#nightsv").textContent=n;$("#noisev").textContent=Math.round(z*100)+"%";
+ if(E.length<2){$("#lb").innerHTML=`<p class="note">Pick at least two strategies.</p>`;$("#lbnote").textContent="";drawEco();return}
+ const tot=Object.fromEntries(E.map(s=>[s.id,0]));let k=0;
+ for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const m=match(E[i],E[j],n,z,SEED*1000+(k++));tot[E[i].id]+=m.sa;tot[E[j].id]+=m.sb}
+ const rows=E.map(s=>[s,tot[s.id]]).sort((a,b)=>b[1]-a[1]);const mx=rows[0][1]||1;
+ const games=(E.length-1)*n;
+ $("#lb").innerHTML=`<div class="barrow" style="font-size:13px;color:var(--mute)"><span>strategy</span><span></span><span class="v" style="font-weight:400">total</span><span class="sub">per night</span></div>`+rows.map(([s,v],i)=>`<div class="barrow" title="${s.d}"><span style="${i?"":"font-weight:700"}">${s.id}</span><div class="bartrack"><div class="barfill" style="width:${v/mx*100}%;background:${s.col}"></div></div><span class="v">${v}</span><span class="sub">${(v/games).toFixed(2)}</span></div>`).join("");
+ const w=rows[0][0].id,ids=E.map(s=>s.id);
+ let t=`<b>${w}</b> wins this field. `;
+ if(n===1)t+="With one night there is no tomorrow to punish anyone, so free-riding is dominant and nice strategies get exploited.";
+ else if(w==="always-free-ride"&&(ids.includes("always-contribute")||ids.includes("random")))t+="It wins by feeding on the easy prey. Untick always-contribute and random and run it again.";
+ else if(w==="tit-for-tat"||w==="grudger"||w==="pavlov"||w==="tit-for-two-tats")t+="Reciprocity pays when the game repeats: cooperate with cooperators, punish free-riders.";
+ if(z>0&&n>1)t+=" With noise, one accidental free-ride can trigger a long feud between two tit-for-tats. Forgiving strategies such as tit-for-two-tats suffer less.";
+ $("#lbnote").innerHTML=t;
+ h2h();drawEco();
+}
+function ribbon(el,rows,n){el.innerHTML=rows.map(([nm,ms])=>`<div class="rw"><span class="nm">${nm}</span>${Array.from({length:n},(_,i)=>`<span class="sq ${ms[i]||"E"}" title="night ${i+1}: ${ms[i]==="C"?"contribute":ms[i]==="F"?"free-ride":"to play"}"></span>`).join("")}</div>`).join("")}
+function h2h(){
+ const a=byId[$("#hA").value],b=byId[$("#hB").value],n=nightsN();
+ const m=match(a,b,n,noiseN(),SEED*1000+999);
+ ribbon($("#hrib"),[[a.id,m.ma],[b.id,m.mb]],n);
+ $("#hsum").innerHTML=`Over ${n} night${n>1?"s":""}: <b>${a.id}</b> ${m.sa}, <b>${b.id}</b> ${m.sb}. ${m.sa+m.sb>=5*n?"Together they did well: both kept the tower up most nights.":"Together they scored "+(m.sa+m.sb)+" of a possible "+6*n+"."}`;
+}
+["#hA","#hB"].forEach(s=>$(s).addEventListener("change",h2h));
+["#nights","#noise"].forEach(s=>$(s).addEventListener("input",tourney));
+ents.addEventListener("change",tourney);
+$("#reseed").addEventListener("click",()=>{SEED++;tourney()});
+
+/* ecology */
+const efig=$("#efig"),esvg=$("#esvg");let ECO=null;
+function eco(){
+ const E=entrants(),n=nightsN(),z=noiseN();if(E.length<2)return null;
+ const reps=(E.some(s=>s.id==="random")||z>0)?6:1;
+ const Mx=E.map(a=>E.map(b=>{let t=0;for(let k=0;k<reps;k++)t+=match(a,b,n,z,SEED*7919+k*31+1).sa;return t/reps}));
+ let sh=E.map(()=>1/E.length);const hist=[sh];
+ for(let g=0;g<60;g++){const fit=E.map((_,i)=>E.reduce((acc,_,j)=>acc+sh[j]*Mx[i][j],0));const tot=sh.reduce((a,s,i)=>a+s*fit[i],0)||1;sh=sh.map((s,i)=>s*fit[i]/tot);hist.push(sh)}
+ return {E,hist};
+}
+function drawEco(){
+ ECO=eco();const W=efig.clientWidth,H=efig.clientHeight;
+ if(!ECO||!W){esvg.innerHTML="";$("#elegend").innerHTML="";$("#enote").textContent="";return}
+ const {E,hist}=ECO,L=40,R=10,T=10,B=30,G=hist.length-1;
+ const x=g=>L+g/G*(W-L-R),y=v=>T+(1-v)*(H-T-B);
+ let s="",base=hist.map(()=>0);
+ E.forEach((st,i)=>{const top=hist.map((h,g)=>base[g]+h[i]);
+  const d="M"+top.map((v,g)=>`${x(g).toFixed(1)} ${y(v).toFixed(1)}`).join(" L")+" L"+base.map((v,g)=>`${x(g).toFixed(1)} ${y(v).toFixed(1)}`).reverse().join(" L")+"Z";
+  s+=`<path d="${d}" fill="${st.col}" opacity=".9"/>`;base=top});
+ [0,.5,1].forEach(v=>s+=`<text x="${L-6}" y="${y(v)+5}" text-anchor="end" font-size="13" fill="var(--mute)">${v*100}%</text>`);
+ [0,20,40,60].forEach(g=>s+=`<text x="${x(g)}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mute)">${g===0?"start":"gen "+g}</text>`);
+ esvg.setAttribute("viewBox",`0 0 ${W} ${H}`);esvg.innerHTML=s;
+ const fin=hist[G];
+ $("#elegend").innerHTML=E.map((s,i)=>`<span><span class="dot" style="background:${s.col}"></span>${s.id} ${pct(fin[i])}</span>`).join("");
+ const top=E.map((s,i)=>[s,fin[i]]).sort((a,b)=>b[1]-a[1]);
+ const afr=E.findIndex(s=>s.id==="always-free-ride");
+ let t=`After 60 generations, <b>${top[0][0].id}</b> holds ${pct(top[0][1])} of the population.`;
+ if(afr>=0){const peak=Math.max(...hist.map(h=>h[afr]));if(peak>hist[0][afr]+.005&&fin[afr]<peak/2)t+=` Always-free-ride grew to ${pct(peak)} while there was prey to eat, then shrank to ${pct(fin[afr])} once the prey was gone.`}
+ $("#enote").innerHTML=t;
+}
+const ero=new ResizeObserver(()=>drawEco());ero.observe(efig);
+
+/* play yourself */
+const POOL=["tit-for-tat","grudger","pavlov","always-free-ride","always-contribute","random","tit-for-two-tats"];
+const Y={opp:null,me:[],them:[],r:null,n:10};
+function newOpp(){Y.opp=byId[POOL[Math.floor(Math.random()*POOL.length)]];Y.me=[];Y.them=[];Y.r=rng(Math.floor(Math.random()*1e6)+1);drawY()}
+function drawY(){
+ ribbon($("#yrib"),[["You (Sipho)",Y.me],["Mystery",Y.them]],Y.n);
+ const s=a=>a.reduce((t,m,i)=>t+PAY[m+(a===Y.me?Y.them[i]:Y.me[i])],0);
+ const done=Y.me.length>=Y.n;
+ $("#youC").disabled=$("#youF").disabled=done;
+ if(!Y.me.length){$("#ysum").innerHTML="Night 1. Your move.";return}
+ let t=`Night ${Y.me.length} of ${Y.n}. You ${s(Y.me)}, mystery ${s(Y.them)}.`;
+ if(done){
+  const cmp=id=>match(byId[id],Y.opp,Y.n,0,4242).sa;
+  t+=` The mystery player was <b>${Y.opp.id}</b>: ${Y.opp.d} Against it, tit-for-tat would have scored ${cmp("tit-for-tat")} and always-free-ride ${cmp("always-free-ride")}.`;
+ }
+ $("#ysum").innerHTML=t;
+}
+function youPlay(m){if(Y.me.length>=Y.n)return;const hist=Y.them.map((x,i)=>({me:x,them:Y.me[i]}));Y.them.push(Y.opp.f(hist,Y.r));Y.me.push(m);drawY()}
+$("#youC").addEventListener("click",()=>youPlay("C"));$("#youF").addEventListener("click",()=>youPlay("F"));$("#youNew").addEventListener("click",newOpp);
+newOpp();
+tourney();
+
+/* ---------- sandbox ---------- */
+const sb=clone(GAMES.gen);sb.rowP="Operator 1";sb.colP="Operator 2";
+const SBP={"Generator sharing":()=>({...clone(GAMES.gen),rowP:"Operator 1",colP:"Operator 2"}),"Maintenance window":()=>({...clone(GAMES.stag),rowP:"Team North",colP:"Team South"}),"Site inspection":()=>({...clone(GAMES.insp),rowP:"Contractor",colP:"Inspector"}),"Chicken":()=>({name:"Chicken",rowP:"Agent A",colP:"Agent B",rows:["swerve","straight"],cols:["swerve","straight"],P:[[[3,3],[1,4]],[[4,1],[0,0]]]})};
+let SB=SBP["Generator sharing"]();
+$("#sbpre").innerHTML=Object.keys(SBP).map(k=>`<button class="btn" data-sb="${k}">${k}</button>`).join("");
+const sbW=makeGame($("#gw-sb"),SB,{br:true,nash:true});
+function sbInputs(){
+ const g=SB;
+ $("#sbin").innerHTML=`<span></span><b class="r2" style="text-align:center">${g.cols[0]}</b><b class="r2" style="text-align:center">${g.cols[1]}</b>`+[0,1].map(r=>`<b class="r1">${g.rows[r]}</b>`+[0,1].map(c=>`<span class="pr"><input class="ia" type="number" step="1" data-i="${r}${c}0" value="${g.P[r][c][0]}" aria-label="${g.rowP} payoff, ${g.rows[r]} / ${g.cols[c]}"><input class="ib" type="number" step="1" data-i="${r}${c}1" value="${g.P[r][c][1]}" aria-label="${g.colP} payoff, ${g.rows[r]} / ${g.cols[c]}"></span>`).join("")).join("");
+}
+function sbUpdate(){
+ const g=SB,X=analyse(g),nm=([r,c])=>`(${g.rows[r]}, ${g.cols[c]})`;
+ $("#sbsum").innerHTML=`<h3>What the page found</h3><ul class="sumlist">
+ <li><span class="r1">${g.rowP}</span>: ${X.domRow!==undefined?`dominant strategy <i>${g.rows[X.domRow]}</i>`:"no dominant strategy"}. <span class="r2">${g.colP}</span>: ${X.domCol!==undefined?`dominant strategy <i>${g.cols[X.domCol]}</i>`:"no dominant strategy"}.</li>
+ <li>Pure Nash equilibria: ${X.nash.length?X.nash.map(nm).join(", "):"none"}.</li>
+ <li>Pareto optimal: ${X.pareto.map(nm).join(", ")}.</li></ul>`+mixedHTML(g);
+ $("#sbts").textContent=`const MY_GAME: Game = {\n  name: "${g.name}",\n  story: "",\n  rowPlayer: "${g.rowP}",\n  colPlayer: "${g.colP}",\n  rows: ${JSON.stringify(g.rows)},\n  cols: ${JSON.stringify(g.cols)},\n  payoffs: [\n    [[${g.P[0][0]}], [${g.P[0][1]}]],\n    [[${g.P[1][0]}], [${g.P[1][1]}]],\n  ],\n};`.replace(/,(?=\S)/g,", ");
+ sbW.setGame(g);
+}
+$("#sbpre").addEventListener("click",e=>{const b=e.target.closest("[data-sb]");if(!b)return;SB=SBP[b.dataset.sb]();sbInputs();sbUpdate()});
+$("#sbin").addEventListener("input",e=>{const i=e.target.dataset.i;if(!i)return;const v=parseFloat(e.target.value);if(!Number.isFinite(v))return;SB.P[+i[0]][+i[1]][+i[2]]=v;SB.name="My game";sbUpdate()});
+sbInputs();sbUpdate();
+}
+</script>
+</body>
+</html>
