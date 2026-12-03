@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Plugs and Partners</title>
+<style>
+/* VOICE everyday learning, for Java/TS developers meeting the tool-use loop, MCP and A2A
+   IDEA the 02:40 night-shift ops desk: your code, Claude and the tower server pass messages along a wire
+   PICTURE the three stations with a message travelling between them, driven by the loop stepper
+   COLOUR white ground, ink green-black; blue = your code, purple = Claude, teal = tool server, orange = A2A partner
+   TYPE Segoe UI / system sans only, Cascadia/Consolas for JSON (works offline on Windows VMs)
+   LAYOUT how-to-read box first, then the widget; sequence left, conversation right on a laptop; stacked on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1412);--panel:light-dark(#f2f6f3,#162019);--line:light-dark(#d3ddd6,#2c3a33);
+--ink:light-dark(#11201a,#e4ede7);--mute:light-dark(#4c5d55,#9db0a6);
+--code:light-dark(#1b5fd0,#86b4ff);--claude:light-dark(#7b3fc4,#c7a3ff);--tool:light-dark(#13827f,#4fd1cb);--partner:light-dark(#c25e00,#ffa45c);
+--good:light-dark(#0a7a50,#4fd39a);--bad:light-dark(#c42d38,#ff6f7b);--gold:light-dark(#a87b00,#f2c14e);--hl:light-dark(#fff1a8,#4a4110)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0 0 .8em}
+i{font-style:normal;font-weight:600}
+button{font:inherit;cursor:pointer}
+code,pre,.mono{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+code{font-size:.9em}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.cc{color:var(--code);font-weight:700}.cl{color:var(--claude);font-weight:700}.ct{color:var(--tool);font-weight:700}.cp{color:var(--partner);font-weight:700}
+.hero{background:#101a2e;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(24px,4vw,48px))}
+.hero h1{font-size:clamp(34px,5.4vw,60px)}
+.hero p{max-width:60ch;font-size:17px;color:#d6dfef}
+.wire{position:relative;height:150px;margin-top:18px}
+.wire svg{position:absolute;inset:0;width:100%;height:100%}
+.wire text{stroke:none}
+.wirecap{font-size:15px;color:#d6dfef;min-height:2.4em;margin:6px 0 0}
+nav.ch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px max(5vw,16px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.ch a{display:inline-block;color:var(--ink);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px;margin-right:4px}
+nav.ch a:hover{background:var(--panel)}
+.ch-grid{display:grid;gap:clamp(20px,3vw,44px);align-items:start}
+@media(min-width:900px){.ch-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.two{display:grid;gap:18px}
+@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.kicker{color:var(--mute);font-size:15px;margin-bottom:6px}
+.story p{max-width:64ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.read{border:1.5px solid var(--code);border-radius:12px;padding:12px 16px;margin:0 0 14px;background:color-mix(in srgb,var(--code) 6%,var(--bg));font-size:15px}
+.read h4{margin:0 0 6px;font-size:16px;color:var(--code)}
+.read ul{margin:4px 0 0;padding-left:20px}
+.read li{margin:3px 0}
+.read p{margin:0 0 6px}
+.note{font-size:15px;color:var(--mute)}
+.callout{border-radius:12px;padding:12px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bg));margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.btn{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{font-size:15px;color:var(--mute)}
+/* start */
+.start{display:grid;gap:14px}
+@media(min-width:900px){.start{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.start ol{margin:0;padding-left:22px}
+.start li{margin:6px 0}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px}
+/* sequence */
+.seq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative}
+.seqh{text-align:center;font-weight:700;font-size:14px;padding:6px 4px;border-bottom:2px solid var(--line)}
+.seqbody{position:relative;min-height:120px}
+.seqbody .life{position:absolute;top:0;bottom:0;width:2px;background:var(--line)}
+.srow{position:relative;height:46px}
+.srow .ar{position:absolute;top:22px;height:2px}
+.srow .ar.dash{background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px)!important}
+.srow .ar::after{content:"";position:absolute;top:-5px;border:6px solid transparent}
+.srow .ar.r::after{right:-2px;border-left-color:currentColor;border-right:0}
+.srow .ar.l::after{left:-2px;border-right-color:currentColor;border-left:0}
+.srow .tx{position:absolute;top:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.srow.self .tx{font-style:italic}
+.srow.new{animation:pop .5s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.seqscroll{max-height:470px;overflow:auto}
+.conv{display:grid;gap:8px;max-height:470px;overflow:auto;padding-right:4px}
+.msg{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:13px}
+.msg .rl{font-weight:700;font-size:13px;margin-bottom:4px;font-family:inherit}
+.msg pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.45}
+.msg.newm{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--bg))}
+.msg.err{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--bg))}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--line)}
+.badge.tu{background:color-mix(in srgb,var(--claude) 22%,var(--bg));color:var(--claude)}
+.badge.et{background:color-mix(in srgb,var(--good) 22%,var(--bg));color:var(--good)}
+.badge.er{background:color-mix(in srgb,var(--bad) 22%,var(--bg));color:var(--bad)}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin:10px 0}
+.barrow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0;font-size:14px}
+.bartrack{height:18px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:5px;position:relative;overflow:hidden}
+.barfill{position:absolute;top:0;bottom:0;left:0;border-radius:5px;background:var(--claude);transition:width .3s}
+.barrow .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.say{min-height:3em;margin:10px 0 0;font-size:16px}
+/* pipe */
+.lane{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;min-height:150px;font-size:12.5px}
+.lane h4{margin:0 0 6px;font-size:14px;font-family:inherit}
+.lane .ln{font-family:"Cascadia Code",Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:3px 6px;border-radius:6px;margin:3px 0}
+.ln.req{background:color-mix(in srgb,var(--code) 10%,var(--bg))}
+.ln.res{background:color-mix(in srgb,var(--tool) 12%,var(--bg))}
+.ln.bad{background:color-mix(in srgb,var(--bad) 16%,var(--bg));color:var(--bad);font-weight:700}
+.ln.log{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.yes{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+/* quiz */
+.cards{display:grid;gap:12px}
+@media(min-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.card p{margin:0 0 8px}
+.card .fb{font-size:15px;margin-top:8px}
+.card.right{border-color:var(--good)}.card.wrong{border-color:var(--bad)}
+/* lifecycle */
+.states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.st{border:2px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;background:var(--bg)}
+.st.on{border-color:var(--partner);background:color-mix(in srgb,var(--partner) 16%,var(--bg))}
+.st.done{border-color:var(--good)}
+.st.fail{border-color:var(--bad)}
+.arrow{color:var(--mute)}
+pre.json{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;font-size:12.5px;line-height:1.45;margin:0}
+.moral{background:var(--ink);color:var(--bg)}
+.moral h2{color:var(--bg)}
+.cheat{display:grid;gap:14px}
+@media(min-width:760px){.cheat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cheat div{border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:12px;padding:14px}
+@media(max-width:600px){.seqh{font-size:12px}.srow .tx{font-size:12px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero band" id="top"><div class="in">
+  <h1>Plugs and Partners</h1>
+  <p>It is 02:40. The night-shift agent needs live tower data and a fault ticket. Watch your code, Claude and an MCP tool server pass messages, then sort out when a tool is a plug (MCP) and when it is a partner (A2A).</p>
+  <div class="wire" id="wire"><svg id="wsvg" role="img" aria-label="Your code, Claude and the tower server, with the current message travelling between them"></svg></div>
+  <p class="wirecap" id="wcap">Press <b>Next step</b> in the tool-use loop below and the message moves along this wire.</p>
+</div></header>
+
+<nav class="ch" aria-label="Sections">
+  <a href="#start">Start here</a><a href="#loop">Tool-use loop</a><a href="#mcp">Inside MCP</a><a href="#which">MCP or A2A?</a><a href="#a2a">An A2A task</a><a href="#moral">Cheat sheet</a>
+</nav>
+
+<section class="band" id="start" style="padding-bottom:0"><div class="in"><div class="panel">
+  <h2 style="font-size:clamp(24px,3vw,32px)">Start here</h2>
+  <p style="max-width:78ch">Claude can't run code on your systems. Your code tells Claude which <b>tools</b> exist. Claude answers either with a request to use one (<code>stop_reason: "tool_use"</code>) or with a final answer (<code>"end_turn"</code>). Your code runs the tool and sends the result back, and the loop goes round again. <b>MCP</b> is the standard plug between an agent and its tools. <b>A2A</b> is the standard way for an agent to hand work to another agent that makes its own decisions.</p>
+  <div class="start">
+    <div>
+      <h3>Go through the page in this order</h3>
+      <ol>
+        <li><b>Tool-use loop</b>: press <i>Next step</i> until the answer arrives. Watch the conversation on the right grow.</li>
+        <li>Switch the role to <b>viewer</b> and run it again. The ticket tool is never offered.</li>
+        <li>Pick <b>Break rule 1</b> or <b>Break rule 3</b> to see what goes wrong without them.</li>
+        <li><b>Inside MCP</b>: add a stray <code>console.log</code> and see a strict client fail.</li>
+        <li><b>MCP or A2A?</b>: sort six real jobs. Then step through an A2A task.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>The colours, everywhere on this page</h3>
+      <div class="key">
+        <span class="dot" style="background:var(--code)"></span><span><span class="cc">Blue</span> = your agent code (<code>agent.ts</code>)</span>
+        <span class="dot" style="background:var(--claude)"></span><span><span class="cl">Purple</span> = Claude, called through the API</span>
+        <span class="dot" style="background:var(--tool)"></span><span><span class="ct">Teal</span> = the MCP tool server (<code>tower-server.ts</code>)</span>
+        <span class="dot" style="background:var(--partner)"></span><span><span class="cp">Orange</span> = another agent you reach over A2A</span>
+      </div>
+      <p class="note" style="margin-top:10px">The run below is the Lab 5 run in offline mode: the same questions, tool calls, results and token counts as <code>npx tsx lab5_mcp_tools\solution\agent.ts</code> prints with <code>MAS_MOCK=1</code>. Real Claude may word things differently or check towers in a different order.</p>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- LOOP -->
+<section class="band" id="loop"><div class="in">
+  <div class="ch-grid" style="margin-bottom:16px">
+    <div class="story">
+      <div class="kicker">Lab 5's agent, step by step</div>
+      <h2>The tool-use loop</h2>
+      <p>The question: <i>"Which towers are down right now, and which one should the night shift fix first? Open a ticket for it."</i> Three rules keep the loop correct:</p>
+      <ol style="max-width:62ch">
+        <li>Append Claude's whole reply to the conversation before the results, so Claude sees its own request.</li>
+        <li>Answer <b>every</b> <code>tool_use</code> block with a <code>tool_result</code> that has the same <code>tool_use_id</code>, all in <b>one</b> user message.</li>
+        <li>Cap the number of turns. Lab 5 stops after 8.</li>
+      </ol>
+    </div>
+    <div class="read" style="margin:0">
+      <h4>How to read the loop below</h4>
+      <ul>
+        <li><b>Left, the sequence:</b> time runs from top to bottom. The three columns are <span class="cc">your code</span>, <span class="cl">Claude</span> and the <span class="ct">tower server</span>. A solid arrow is a request, a dashed arrow is a reply, and an italic line is your code working on its own.</li>
+        <li><b>Right, the conversation:</b> the <code>messages</code> array your code sends to Claude on every call. The newest entry has a yellow border. It only ever grows, and that's why each call costs more input tokens.</li>
+        <li><b>The bars:</b> input tokens for each Claude call. <b>stop_reason</b> says whether Claude wants a tool (<span class="badge tu">tool_use</span>) or is done (<span class="badge et">end_turn</span>).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="btns" style="margin-bottom:8px">
+      <span class="lbl">Role</span><button class="btn on" data-role="engineer">engineer</button><button class="btn" data-role="viewer">viewer</button>
+      <span class="lbl" style="margin-left:8px">Rules</span>
+      <select id="rule" aria-label="Rules mode" style="font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px">
+        <option value="ok">Follow all three rules</option>
+        <option value="r1">Break rule 1: forget to append Claude's reply</option>
+        <option value="r3">Break rule 3: confused agent, no turn cap</option>
+        <option value="r3cap">Rule 3 kept: confused agent, cap of 8</option>
+      </select>
+    </div>
+    <div class="btns" style="margin-bottom:10px">
+      <button class="btn" id="lReset">Reset</button><button class="btn pri" id="lNext">Next step ▶</button><button class="btn" id="lPlay">Play to the end</button>
+    </div>
+    <div class="kv" id="lkv"></div>
+    <p class="say" id="lsay"></p>
+    <div class="two" style="margin-top:12px">
+      <div>
+        <div class="seq"><div class="seqh cc">Your code</div><div class="seqh cl">Claude</div><div class="seqh ct">tower-server</div></div>
+        <div class="seqscroll"><div class="seqbody" id="seqb"></div></div>
+      </div>
+      <div>
+        <div class="conv" id="conv"></div>
+      </div>
+    </div>
+    <h3 style="margin-top:16px">Input tokens per Claude call</h3>
+    <div id="tok"></div>
+    <p class="note" id="toknote"></p>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- MCP -->
+<section class="band" id="mcp"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">MCP over stdio</div>
+    <h2>Inside the pipe</h2>
+    <p>Your agent starts <code>tower-server.ts</code> as a child process. They talk <b>JSON-RPC</b>, one JSON message per line, through the server's <b>stdout</b> and <b>stdin</b>. The server's <b>stderr</b> is a separate stream, so logs go there.</p>
+    <p>That's why an MCP server must never <code>console.log</code>. Plain text on stdout lands in the middle of the protocol.</p>
+    <h3 style="margin-top:18px">From MCP tool to Claude tool</h3>
+    <p>Your <code>toClaudeTools</code> copies three fields, and <code>allowedFor</code> drops tools the role may not use. A viewer only gets tools marked <code>readOnlyHint: true</code>.</p>
+    <div class="btns" style="margin-bottom:8px"><span class="lbl">Role</span><button class="btn on" data-mrole="engineer">engineer</button><button class="btn" data-mrole="viewer">viewer</button></div>
+    <div class="scroll"><table id="maptab"></table></div>
+    <p class="note">Field names: MCP says <code>inputSchema</code>, the Claude API says <code>input_schema</code>.</p>
+  </div>
+  <div class="panel">
+    <div class="read">
+      <h4>How to read the pipe</h4>
+      <ul>
+        <li>Two boxes, two streams. <b>stdout</b> carries the protocol: <span class="cc">blue lines</span> are requests from your agent (they actually travel on the server's stdin; they're shown here so you can see each pair), <span class="ct">teal lines</span> are the server's replies. <b>stderr</b> carries the server's logs, which your terminal shows.</li>
+        <li>Press <i>Send next message</i> to play the real sequence: list the tools, then call one.</li>
+        <li>Tick <i>Add a stray console.log</i> and play again. A red line appears in the protocol stream. Then compare a strict client with a forgiving one.</li>
+      </ul>
+    </div>
+    <div class="btns" style="margin-bottom:10px">
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="stray" style="width:18px;height:18px"> Add a stray <code>console.log("got request")</code></label>
+      <select id="cmode" aria-label="Client type" style="font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px"><option value="strict">Strict client</option><option value="loose">Forgiving client</option></select>
+    </div>
+    <div class="btns" style="margin-bottom:10px"><button class="btn pri" id="pNext">Send next message</button><button class="btn" id="pReset">Reset</button></div>
+    <div class="two" style="gap:10px">
+      <div class="lane"><h4>stdout (protocol)</h4><div id="out"></div></div>
+      <div class="lane"><h4>stderr (logs)</h4><div id="err"></div></div>
+    </div>
+    <p class="say" id="psay"></p>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- WHICH -->
+<section class="band" id="which"><div class="in">
+  <div class="ch-grid" style="margin-bottom:16px">
+    <div class="story">
+      <div class="kicker">The rule of thumb</div>
+      <h2>MCP or A2A?</h2>
+      <p>If the other side does exactly what it's told, it's a <b>tool</b>: use MCP. If it has its own judgement and its own tools, and may say no or ask a question back, it's a <b>partner</b>: use A2A.</p>
+    </div>
+    <div class="read" style="margin:0"><h4>How to use this</h4><ul><li>Each card is a job the night-shift agent needs done. Pick MCP or A2A.</li><li>The card turns green when you're right and red when you're wrong, and it explains why either way.</li><li>Your score is at the bottom. <i>Reset</i> clears it.</li></ul></div>
+  </div>
+  <div class="cards" id="cards"></div>
+  <p class="callout" id="score"></p>
+  <div class="btns"><button class="btn" id="qReset">Reset</button></div>
+</div></section>
+<hr class="sep">
+
+<!-- A2A -->
+<section class="band" id="a2a"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Agent2Agent</div>
+    <h2>An A2A task, from start to finish</h2>
+    <p>Your manager agent needs a partner company's <span class="cp">site-access agent</span> to let a technician into a shared site at 03:00. It finds the partner through its <b>Agent Card</b>, a JSON document at a well-known URL, then sends a <b>task</b>. The task moves through states. The partner decides for itself, and it may ask a question back.</p>
+    <h3 style="margin-top:16px">The partner's Agent Card (shortened, fictional)</h3>
+    <pre class="json" id="card"></pre>
+  </div>
+  <div class="panel">
+    <div class="read"><h4>How to read this</h4><ul><li>The row of pills is the task's lifecycle. The highlighted pill is the current state. Green and red mark the two ways a task can end.</li><li>Below it, each step shows who sent what. <span class="cc">Blue</span> is your manager agent and <span class="cp">orange</span> is the partner.</li><li>Choose how the partner answers to see both endings.</li></ul></div>
+    <div class="states" id="states"></div>
+    <div class="btns" style="margin-bottom:8px"><span class="lbl">Partner decides to</span><select id="ending" style="font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px"><option value="ok">grant access</option><option value="no">refuse access</option></select></div>
+    <div class="btns" style="margin-bottom:10px"><button class="btn pri" id="aNext">Next step ▶</button><button class="btn" id="aReset">Reset</button></div>
+    <div class="conv" id="alog" style="max-height:none"></div>
+  </div>
+</div></section>
+
+<section class="band moral" id="moral"><div class="in">
+  <h2>What to take into Lab 5</h2>
+  <div class="cheat" style="margin-top:18px">
+    <div><h3>The loop</h3><p>Call Claude with the tools. While <code>stop_reason</code> is <code>tool_use</code>: append the reply, run every tool, send all results back in one user message. Stop at <code>end_turn</code> or after 8 turns.</p></div>
+    <div><h3>MCP</h3><p>One protocol between agents and tools. Over stdio the protocol owns stdout, so log with <code>console.error</code>. Use <code>readOnlyHint</code> to give each role only the tools it needs.</p></div>
+    <div><h3>A2A</h3><p>For agents that decide for themselves. An Agent Card says what an agent can do and how to reach it. A task moves through submitted, working, input-required, completed or failed.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const J=o=>JSON.stringify(o);
+const Q="Which towers are down right now, and which one should the night shift fix first? Open a ticket for it.";
+const OFF=[{id:"T112",suburb:"Soweto",customers:1800},{id:"T087",suburb:"Lenasia",customers:1200},{id:"T201",suburb:"Diepsloot",customers:950}];
+const T112={id:"T112",suburb:"Soweto",status:"offline",batteryPercent:0,customers:1800,lastAlarm:"02:10 mains failure, batteries drained"};
+const T087={id:"T087",suburb:"Lenasia",status:"offline",batteryPercent:4,customers:1200,lastAlarm:"02:14 mains failure, battery low"};
+const SUM="T112 offline after load-shedding, batteries drained. Send a generator.";
+const TCK={id:"TCK-5001",towerId:"T112",priority:"P1",summary:SUM,openedBy:"night-shift-agent"};
+const ANS_E="3 towers are offline (T112, T087, T201). Fix T112 first: it serves the most customers and its battery is empty. I opened ticket TCK-5001 for T112.";
+const ANS_V="3 towers are offline (T112, T087, T201). Fix T112 first: it serves the most customers and its battery is empty. I could not open a ticket because I do not have a tool for that. Please ask someone with write access to open one for T112.";
+const COL={A:0,C:1,S:2};
+
+/* ---- script builder: each step = {seq:[[from,to,label,dash]...], add:[msg], tok, stop, say} ---- */
+function script(role,mode){
+ const st=[],tools=role==="engineer"?"list_offline_towers, get_tower_status, create_ticket":"list_offline_towers, get_tower_status";
+ st.push({seq:[["A","A","messages = [question]; tools: "+(role==="engineer"?"3":"2")]],add:[{r:"user",c:Q}],say:`Your code starts the conversation with one user message and the tool list. Role <b>${role}</b> gets: ${tools}.`});
+ const call=(n,tok)=>({seq:[["A","C",`call ${n}: messages + tools`]],tok,say:`Claude call ${n}. Your code sends the <b>whole</b> conversation again: ${tok} input tokens.`});
+ if(mode==="r3"||mode==="r3cap"){
+  let tok=333;const cap=mode==="r3cap"?8:20;
+  for(let n=1;n<=cap;n++){
+   st.push(call(n,tok));
+   st.push({seq:[["C","A","tool_use list_offline_towers",1]],add:[{r:"assistant",c:[{type:"tool_use",id:"toolu_"+n,name:"list_offline_towers",input:{}}]}],stop:"tool_use",say:`Claude asks for <code>list_offline_towers</code> again, call ${n}. A confused agent can repeat itself forever.`});
+   st.push({seq:[["A","S","list_offline_towers"],["S","A","3 towers",1],["A","A","append tool_result"]],add:[{r:"user",c:[{type:"tool_result",tool_use_id:"toolu_"+n,content:J(OFF)}]}],say:`Same tool, same result, appended again. Input for the next call grows by about 121 tokens.`});
+   tok+=121;
+  }
+  if(mode==="r3cap")st.push({seq:[["A","A","turn 8 reached: stop"]],end:"cap",say:`<b>Rule 3 kept.</b> After 8 turns the loop returns "Stopped after 8 turns without a final answer." The cost is capped and someone can look at the log.`});
+  else st.push({seq:[["A","A","still going…"]],end:"runaway",say:`<b>Rule 3 broken.</b> 20 calls and counting, every one bigger than the last. Without a cap, only your budget or a rate limit stops it. (These loop token counts are illustrative.)`});
+  return st;
+ }
+ st.push(call(1,333));
+ st.push({seq:[["C","A","tool_use list_offline_towers",1]],add:[{r:"assistant",c:[{type:"text",text:"Let me see which towers are down."},{type:"tool_use",id:"toolu_1",name:"list_offline_towers",input:{}}]}],stop:"tool_use",say:`Claude replies with some text and one <code>tool_use</code> block. <code>stop_reason</code> is <b>tool_use</b>, so the loop continues. Rule 1: append this reply first.`,r1skip:true});
+ st.push({seq:[["A","S","callTool list_offline_towers"],["S","A","T112, T087, T201",1]],say:`Your code, not Claude, runs the tool through the MCP client. The server answers with a short list: id, suburb and customers only. Fewer fields means fewer tokens.`});
+ st.push({seq:[["A","A","append tool_result (toolu_1)"]],add:[{r:"user",c:[{type:"tool_result",tool_use_id:"toolu_1",content:J(OFF)}]}],say:`The result goes back as a <code>tool_result</code> carrying the same id, <code>toolu_1</code>.`});
+ if(mode==="r1"){
+  st.push({seq:[["A","C","call 2: messages + tools"],["C","A","400 invalid_request_error",1]],err:true,say:`<b>Rule 1 broken.</b> Claude's reply was never appended, so the conversation has a <code>tool_result</code> with no <code>tool_use</code> before it. The API rejects the call with an error like the one on the right.`});
+  return st;
+ }
+ st.push(call(2,454));
+ st.push({seq:[["C","A","tool_use ×2: get_tower_status",1]],add:[{r:"assistant",c:[{type:"tool_use",id:"toolu_2",name:"get_tower_status",input:{tower_id:"T112"}},{type:"tool_use",id:"toolu_3",name:"get_tower_status",input:{tower_id:"T087"}}]}],stop:"tool_use",say:`<b>Two</b> <code>tool_use</code> blocks in one reply: Claude wants both towers' status. Your code runs them at the same time with <code>Promise.all</code>.`});
+ st.push({seq:[["A","S","get_tower_status T112"],["A","S","get_tower_status T087"],["S","A","T112 status",1],["S","A","T087 status",1]],say:`Two tool calls, side by side. The server logs both to stderr.`});
+ st.push({seq:[["A","A","append ONE message, 2 results"]],add:[{r:"user",c:[{type:"tool_result",tool_use_id:"toolu_2",content:J(T112)},{type:"tool_result",tool_use_id:"toolu_3",content:J(T087)}]}],say:`Rule 2: both results go back in <b>one</b> user message, each with the id of the request it answers.`});
+ st.push(call(3,639));
+ if(role==="viewer"){
+  st.push({seq:[["C","A","end_turn: final answer",1]],add:[{r:"assistant",c:[{type:"text",text:ANS_V}]}],stop:"end_turn",end:"done",say:`The viewer was never offered <code>create_ticket</code>, so Claude can't ask for it. <code>stop_reason</code> is <b>end_turn</b> and the loop returns the answer. 3 calls, 1,426 input tokens in total.`});
+  return st;
+ }
+ st.push({seq:[["C","A","tool_use create_ticket T112 P1",1]],add:[{r:"assistant",c:[{type:"tool_use",id:"toolu_4",name:"create_ticket",input:{tower_id:"T112",priority:"P1",summary:SUM}}]}],stop:"tool_use",say:`T112 serves the most customers and its battery is at 0%, so Claude asks to open a P1 ticket for it.`});
+ st.push({seq:[["A","S","create_ticket T112 P1"],["S","A","TCK-5001",1],["A","A","append tool_result (toolu_4)"]],add:[{r:"user",c:[{type:"tool_result",tool_use_id:"toolu_4",content:J(TCK)}]}],say:`The server opens ticket TCK-5001 and logs it. The result goes back with id <code>toolu_4</code>.`});
+ st.push(call(4,780));
+ st.push({seq:[["C","A","end_turn: final answer",1]],add:[{r:"assistant",c:[{type:"text",text:ANS_E}]}],stop:"end_turn",end:"done",say:`<code>stop_reason</code> is <b>end_turn</b>: Claude is done and the loop returns the answer. 4 calls, 2,206 input and 240 output tokens, about $0.00034.`});
+ return st;
+}
+const L={role:"engineer",mode:"ok",i:0,steps:[],timer:null};
+function lreset(){L.steps=script(L.role,L.mode);L.i=0;if(L.timer){clearInterval(L.timer);L.timer=null}lrender()}
+function lrender(){
+ const done=L.steps.slice(0,L.i);
+ // sequence
+ let rows="",n=0;
+ done.forEach((s,si)=>s.seq.forEach(([f,t,lab,d])=>{const a=COL[f],b=COL[t];const color=f==="A"?"var(--code)":f==="C"?"var(--claude)":"var(--tool)";const isNew=si===L.i-1;
+  if(a===b){rows+=`<div class="srow self${isNew?" new":""}"><span class="tx" style="left:${a*33.33+2}%;max-width:90%;color:${color}">↻ ${esc(lab)}</span></div>`}
+  else{const lo=Math.min(a,b),hi=Math.max(a,b);const left=lo*33.33+16.67,w=(hi-lo)*33.33;rows+=`<div class="srow${isNew?" new":""}"><span class="tx" style="left:${left}%;width:${w}%;text-align:center;color:${color}">${esc(lab)}</span><span class="ar ${b>a?"r":"l"}${d?" dash":""}" style="left:${left}%;width:${w}%;background:${color};color:${color}"></span></div>`}
+  n++}));
+ $("#seqb").innerHTML=`<div class="life" style="left:16.67%"></div><div class="life" style="left:50%"></div><div class="life" style="left:83.33%"></div>`+rows;
+ const sc=$("#seqb").parentElement;sc.scrollTop=sc.scrollHeight;
+ // conversation
+ const msgs=[];done.forEach((s,si)=>(s.add||[]).forEach(m=>{if(L.mode==="r1"&&s.r1skip)return;msgs.push({...m,isNew:si===L.i-1})}));
+ const last=done[done.length-1];
+ let cv=msgs.map((m,k)=>`<div class="msg${m.isNew?" newm":""}"><div class="rl" style="color:${m.r==="user"?"var(--code)":"var(--claude)"}">messages[${k}] · role: ${m.r}</div><pre>${esc(typeof m.c==="string"?J(m.c):JSON.stringify(m.c,null,1))}</pre></div>`).join("");
+ if(last&&last.err)cv+=`<div class="msg err"><div class="rl" style="color:var(--bad)">API error 400 · invalid_request_error</div><pre>messages.1.content.0: unexpected \`tool_use_id\` found in \`tool_result\` blocks: toolu_1. Each \`tool_result\` block must have a corresponding \`tool_use\` block in the previous message.</pre></div>`;
+ $("#conv").innerHTML=cv||`<p class="note">The conversation is empty. Press Next step.</p>`;
+ $("#conv").scrollTop=$("#conv").scrollHeight;
+ // kv
+ const toks=done.filter(s=>s.tok).map(s=>s.tok);
+ const stops=done.filter(s=>s.stop);const stop=stops.length?stops[stops.length-1].stop:null;
+ const turns=toks.length;
+ $("#lkv").innerHTML=`<span>Step <b>${L.i}</b> of ${L.steps.length}</span><span>Claude calls <b>${turns}</b>${L.mode.startsWith("r3")?` (cap ${L.mode==="r3cap"?8:"none"})`:" of max 8"}</span><span>messages <b>${msgs.length}</b></span><span>stop_reason ${last&&last.err?`<span class="badge er">error</span>`:stop?`<span class="badge ${stop==="tool_use"?"tu":"et"}">${stop}</span>`:"<span class=\"badge\">none yet</span>"}</span>`;
+ $("#lsay").innerHTML=last?last.say:`Press <b>Next step</b>. Each press is one thing happening on the wire.`;
+ // tokens
+ const mx=Math.max(800,...toks);
+ $("#tok").innerHTML=toks.map((t,k)=>`<div class="barrow"><span>call ${k+1}</span><div class="bartrack"><div class="barfill" style="width:${t/mx*100}%"></div></div><span class="v">${t.toLocaleString("en")}</span></div>`).join("")||`<p class="note">No calls yet.</p>`;
+ const tot=toks.reduce((a,b)=>a+b,0),out=60*toks.length;
+ $("#toknote").innerHTML=toks.length?`Total so far: ${tot.toLocaleString("en")} input + ${out} output tokens. At $0.10 and $0.50 per million that's ${tot}×0.10/10⁶ + ${out}×0.50/10⁶ ≈ $${((tot*0.1+out*0.5)/1e6).toFixed(5)}.`:"";
+ $("#lNext").disabled=L.i>=L.steps.length;
+ wire(last);
+}
+$("#lNext").addEventListener("click",()=>{if(L.i<L.steps.length){L.i++;lrender()}});
+$("#lPlay").addEventListener("click",()=>{if(L.timer)return;L.timer=setInterval(()=>{if(L.i>=L.steps.length){clearInterval(L.timer);L.timer=null;return}L.i++;lrender()},L.mode==="r3"?220:700)});
+$("#lReset").addEventListener("click",lreset);
+document.querySelectorAll("[data-role]").forEach(b=>b.addEventListener("click",()=>{L.role=b.dataset.role;document.querySelectorAll("[data-role]").forEach(x=>x.classList.toggle("on",x===b));lreset()}));
+$("#rule").addEventListener("change",e=>{L.mode=e.target.value;lreset()});
+
+/* ---- hero wire ---- */
+const wfig=$("#wire"),wsvg=$("#wsvg");let WL=null;
+function wire(step){WL=step;drawWire()}
+function drawWire(){
+ const W=wfig.clientWidth,H=wfig.clientHeight;if(!W)return;
+ const xs=[W*.14,W*.5,W*.86],y=62,names=["Your code","Claude","tower-server"],cols=["#86b4ff","#c7a3ff","#4fd1cb"],icons=["{ }","✳","⛁"];
+ let s=`<line x1="${xs[0]}" x2="${xs[2]}" y1="${y}" y2="${y}" stroke="#3a4a6a" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>`;
+ xs.forEach((x,i)=>{s+=`<circle cx="${x}" cy="${y}" r="30" fill="#162441" stroke="${cols[i]}" stroke-width="3"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" fill="${cols[i]}" font-weight="700">${icons[i]}</text><text x="${x}" y="${y+56}" text-anchor="middle" font-size="15" fill="#fff" font-weight="600">${names[i]}</text>`});
+ if(WL&&WL.seq.length){const [f,t,lab,d]=WL.seq[WL.seq.length-1];const a=xs[COL[f]],b=xs[COL[t]];
+  if(a!==b){const mid=(a+b)/2;s+=`<line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="${cols[COL[f]]}" stroke-width="4" ${d?'stroke-dasharray="8 6"':""}/><g transform="translate(${b+(b>a?-46:46)},${y-14})"><rect x="-14" y="-10" width="28" height="20" rx="3" fill="#fff"/><path d="M-14 -10 L0 2 L14 -10" stroke="#162441" fill="none" stroke-width="2"/></g>`;
+   const lw=Math.min(Math.abs(b-a)-20,lab.length*7.4);s+=`<text x="${mid}" y="${y-44}" text-anchor="middle" font-size="13" fill="#fff" textLength="${lw>40?lw:""}" lengthAdjust="spacingAndGlyphs">${esc(lab.length>34?lab.slice(0,33)+"…":lab)}</text>`}
+  else s+=`<text x="${a}" y="${y-40}" text-anchor="middle" font-size="13" fill="#fff">↻ ${esc(lab.length>30?lab.slice(0,29)+"…":lab)}</text>`;
+  $("#wcap").innerHTML=WL.say.replace(/<[^>]+>/g,"");
+ }
+ wsvg.setAttribute("viewBox",`0 0 ${W} ${H}`);wsvg.innerHTML=s;
+}
+new ResizeObserver(drawWire).observe(wfig);
+lreset();
+
+/* ---- MCP map ---- */
+const MT=[["list_offline_towers","List every tower that is offline right now…","{}",true],["get_tower_status","Full status of one tower…","{ tower_id: string /^T\\d{3}$/ }",true],["create_ticket","Open a fault ticket so a technician is sent…","{ tower_id, priority: P1|P2|P3, summary }",false]];
+let MR="engineer";
+function maptab(){$("#maptab").innerHTML=`<tr><th>MCP tool</th><th>readOnlyHint</th><th>Sent to Claude as</th></tr>`+MT.map(([n,d,s,ro])=>{const ok=MR==="engineer"||ro;return `<tr><td><code>${n}</code></td><td>${ro?"true":"false"}</td><td>${ok?`<span class="yes">✓</span> <code>{ name, description, input_schema }</code>`:`<span class="no">✗ dropped by allowedFor</span>`}</td></tr>`}).join("")}
+document.querySelectorAll("[data-mrole]").forEach(b=>b.addEventListener("click",()=>{MR=b.dataset.mrole;document.querySelectorAll("[data-mrole]").forEach(x=>x.classList.toggle("on",x===b));maptab()}));
+maptab();
+
+/* ---- pipe ---- */
+const PIPE=[
+ {o:{k:"req",t:'{"jsonrpc":"2.0","id":1,"method":"tools/list"}'},say:"Your agent asks the server which tools it has. Every request has an id."},
+ {o:{k:"res",t:'{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"list_offline_towers","annotations":{"readOnlyHint":true}},{"name":"get_tower_status","inputSchema":{…}},{"name":"create_ticket","inputSchema":{…}}]}}'},say:"The reply carries the same id, 1, and the three tools with their schemas and hints (shortened here)."},
+ {o:{k:"req",t:'{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_offline_towers","arguments":{}}}'},say:"Claude asked for a tool, so your agent calls it on the server."},
+ {e:"[tower-server] list_offline_towers",stray:true,say:"The server logs to stderr with console.error. Your terminal shows it, and the protocol is untouched."},
+ {o:{k:"res",t:'{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"[{\\"id\\":\\"T112\\",\\"suburb\\":\\"Soweto\\",\\"customers\\":1800}, …]"}]}}'},say:"The result is a list of content blocks. Lab 5 sends one block of JSON text."}
+];
+const P={i:0,broken:false};
+function preset(){P.i=0;P.broken=false;$("#out").innerHTML="";$("#err").innerHTML="";$("#psay").textContent="Press Send next message.";$("#pNext").disabled=false}
+function pnext(){
+ if(P.i>=PIPE.length||P.broken)return;
+ const s=PIPE[P.i];
+ if(s.stray&&$("#stray").checked){
+  $("#out").insertAdjacentHTML("beforeend",`<div class="ln bad">got request</div>`);
+  if($("#cmode").value==="strict"){P.broken=true;$("#psay").innerHTML=`<b>The strict client fails.</b> It tries to parse <code>got request</code> as JSON, gets a parse error and closes the connection. The agent never sees the tool result.`;$("#pNext").disabled=true;
+   if(s.e)$("#err").insertAdjacentHTML("beforeend",`<div class="ln log">${esc(s.e)}</div>`);return}
+  $("#psay").innerHTML=`The forgiving client skips the line it can't parse and carries on. This server works with this client and breaks with stricter ones. A large debug print can even split a real message.`;
+ }
+ if(s.o)$("#out").insertAdjacentHTML("beforeend",`<div class="ln ${s.o.k}">${esc(s.o.t)}</div>`);
+ if(s.e)$("#err").insertAdjacentHTML("beforeend",`<div class="ln log">${esc(s.e)}</div>`);
+ if(!(s.stray&&$("#stray").checked&&$("#cmode").value==="loose"))$("#psay").textContent=s.say;
+ P.i++;if(P.i>=PIPE.length)$("#pNext").disabled=true;
+}
+$("#pNext").addEventListener("click",pnext);$("#pReset").addEventListener("click",preset);
+$("#stray").addEventListener("change",preset);$("#cmode").addEventListener("change",preset);
+preset();
+
+/* ---- quiz ---- */
+const QZ=[
+ ["Read the generator's fuel level and runtime from the telemetry system.","MCP","It returns data and does what it's asked. That's a tool behind an MCP server."],
+ ["Ask a partner company's site-access agent to let your technician into a shared site at 03:00.","A2A","The partner applies its own rules, may refuse, and may ask for the technician's ID first. That's an agent with its own judgement."],
+ ["Open a fault ticket in your own ticketing system.","MCP","A write operation, but still a tool: it does exactly what it's told. Give it only to roles that may write, as Lab 5 does."],
+ ["Get a quote from another vendor's radio-technician agent, which may decline or bid.","A2A","The vendor's agent decides whether to bid and what to charge. It's a Contract Net between companies, which is what A2A standardises."],
+ ["Send an SMS to customers of tower T112 through the SMS gateway.","MCP","The gateway sends what it's given. It's a tool, and probably one that needs a human confirmation step before it runs."],
+ ["Agree a maintenance window with the transmission team's planning agent, which has its own calendar and priorities.","A2A","A negotiation between two agents that each have their own tools and goals. It can take several turns and come back with input-required."]
+];
+const QS=QZ.map(()=>null);
+function quiz(){
+ $("#cards").innerHTML=QZ.map(([q,a,why],i)=>{const g=QS[i];return `<div class="card${g==null?"":g===a?" right":" wrong"}"><p>${i+1}. ${q}</p><div class="btns"><button class="btn${g==="MCP"?" on":""}" data-q="${i}" data-a="MCP">MCP (tool)</button><button class="btn${g==="A2A"?" on":""}" data-q="${i}" data-a="A2A">A2A (partner)</button></div>${g==null?"":`<p class="fb"><b class="${g===a?"yes":"no"}">${g===a?"Right.":"Not quite: it's "+a+"."}</b> ${why}</p>`}</div>`}).join("");
+ const n=QS.filter(x=>x!=null).length,r=QS.filter((x,i)=>x===QZ[i][1]).length;
+ $("#score").innerHTML=n?`<b>${r} of ${n}</b> right so far${n===QZ.length?`. ${r===QZ.length?"All six.":"Read the explanations on the red cards."}`:"."}`:"Pick an answer on each card.";
+}
+$("#cards").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;QS[+b.dataset.q]=b.dataset.a;quiz()});
+$("#qReset").addEventListener("click",()=>{QS.fill(null);quiz()});
+quiz();
+
+/* ---- A2A lifecycle ---- */
+$("#card").textContent=JSON.stringify({name:"Site Access Agent",description:"Decides whether a technician may enter a shared tower site, and when.",url:"https://agents.partner.example/site-access",version:"1.2.0",capabilities:{streaming:true},defaultInputModes:["text","data"],defaultOutputModes:["text","data"],skills:[{id:"grant-access",name:"Grant site access",description:"Checks the technician, the site and the time window, then grants or refuses access."}]},null,2);
+const STATES=["submitted","working","input-required","completed","failed"];
+function a2aSteps(end){return [
+ {s:"submitted",who:"M",t:"Task: let technician Sipho N. into site T112 (shared mast, Soweto) at 03:00 tonight to swap batteries.",n:"Your manager agent sends a task. The partner gives it an id and the state is submitted."},
+ {s:"working",who:"P",t:"Checking the site roster and tonight's access rules.",n:"The partner works on it with its own tools. Over a stream, your agent sees the status change."},
+ {s:"input-required",who:"P",t:"I need the technician's access-card number and the vehicle registration.",n:"The partner asks a question back. A tool would never do this, and it's the clearest sign you need A2A."},
+ {s:"working",who:"M",t:"Access card AC-20417, vehicle registration GP 123-456.",n:"Your agent answers in the same task, and the partner carries on."},
+ end==="ok"?{s:"completed",who:"P",t:"Access granted for 02:45–04:00. Artifact: gate code 4471, valid once.",n:"Done. The result arrives as an artifact: the output of the task."}
+  :{s:"failed",who:"P",t:"Access refused: the site has a crane lift booked 02:00–05:00 and no one else may enter.",n:"The partner said no, using rules your agent can't see. Your manager has to plan around it, for example by tendering a different site or time."}
+]}
+const A={i:0};
+function arender(){
+ const st=a2aSteps($("#ending").value),cur=A.i?st[A.i-1].s:null;
+ $("#states").innerHTML=STATES.map((s,k)=>`<span class="st${s===cur?" on":""}${s==="completed"?" done":s==="failed"?" fail":""}">${s}</span>${k<STATES.length-1?'<span class="arrow">→</span>':""}`).join("");
+ $("#alog").innerHTML=st.slice(0,A.i).map((x,k)=>`<div class="msg${k===A.i-1?" newm":""}"><div class="rl" style="color:${x.who==="M"?"var(--code)":"var(--partner)"}">${x.who==="M"?"Manager agent":"Site Access Agent"} · state: ${x.s}</div><div style="font-size:14px">${esc(x.t)}</div><div class="note" style="font-size:13px;margin-top:4px">${x.n}</div></div>`).join("")||`<p class="note">Press Next step to send the task.</p>`;
+ $("#aNext").disabled=A.i>=st.length;
+}
+$("#aNext").addEventListener("click",()=>{A.i++;arender()});
+$("#aReset").addEventListener("click",()=>{A.i=0;arender()});
+$("#ending").addEventListener("change",()=>{if(A.i>4)A.i=4;arender()});
+arender();
+}
+</script>
+</body>
+</html>
