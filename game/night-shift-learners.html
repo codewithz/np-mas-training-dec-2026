@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Night Shift Learners</title>
+<style>
+/* VOICE everyday learning, for developers new to reinforcement learning
+   IDEA two depots on a load-shedding night: every training episode is one night, the trucks show where each team went
+   PICTURE night scene with three sites and two trucks, driven by the live trainer; then Q-value charts and worked updates
+   COLOUR white ground, ink green-black; blue = North, magenta = South; site A orange, B teal, C slate
+   TYPE Segoe UI / system sans only (works offline on Windows VMs)
+   LAYOUT story left, live widget right on a laptop; the trainer runs full width; stacked on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1412);--panel:light-dark(#f2f6f3,#162019);--line:light-dark(#d3ddd6,#2c3a33);
+--ink:light-dark(#11201a,#e4ede7);--mute:light-dark(#4c5d55,#9db0a6);
+--p1:light-dark(#1b5fd0,#86b4ff);--p2:light-dark(#b0237a,#ff8fcf);
+--good:light-dark(#0a7a50,#4fd39a);--bad:light-dark(#c42d38,#ff6f7b);--gold:light-dark(#a87b00,#f2c14e);
+--sA:light-dark(#d46a00,#ffa040);--sB:light-dark(#13827f,#4fd1cb);--sC:light-dark(#65746c,#a9b8b0);--hl:light-dark(#fff1a8,#4a4110)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0 0 .8em}
+i{font-style:normal;font-weight:600}
+button{font:inherit;cursor:pointer}
+code{font-size:.92em}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.r1{color:var(--p1);font-weight:700}.r2{color:var(--p2);font-weight:700}
+.sA{color:var(--sA);font-weight:700}.sB{color:var(--sB);font-weight:700}.sC{color:var(--sC);font-weight:700}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero{position:relative;color:#fff;background:#0f1830;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero svg{display:block;width:100%;height:clamp(340px,44vw,470px)}
+.hero .ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(18px,3vw,40px));padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:12ch;text-shadow:0 2px 14px #0008}
+.hero p{max-width:36ch;font-size:17px;text-shadow:0 1px 8px #000a}
+.tonight{font-size:15px;background:#121a16;color:#e6efe9;padding:10px max(5vw,16px) 14px;margin-top:-2px}
+@media(max-width:700px){.hero{display:flex;flex-direction:column}.hero .ttl{order:-1;position:static;padding-top:calc(env(safe-area-inset-top,0px) + 22px)}.hero svg{height:auto;aspect-ratio:1200/470}}
+.truck{transition:transform 1s cubic-bezier(.4,.8,.3,1)}
+nav.ch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px max(5vw,16px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.ch a{display:inline-block;color:var(--ink);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px;margin-right:4px}
+nav.ch a:hover{background:var(--panel)}
+.ch-grid{display:grid;gap:clamp(20px,3vw,44px);align-items:start}
+@media(min-width:900px){.ch-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.kicker{color:var(--mute);font-size:15px;margin-bottom:6px}
+.story p{max-width:62ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.math{margin-top:22px;border-left:4px solid var(--p1);background:var(--panel);border-radius:0 12px 12px 0;padding:14px 18px}
+.math h3{margin-bottom:8px}
+.eq{font-size:17px;margin:10px 0;overflow-x:auto;padding:4px 0;line-height:2.2}
+.note{font-size:15px;color:var(--mute)}
+.read{border:1.5px solid var(--p1);border-radius:12px;padding:12px 16px;margin:0 0 14px;background:color-mix(in srgb,var(--p1) 6%,var(--bg));font-size:15px}
+.read h4{margin:0 0 6px;font-size:16px;color:var(--p1)}
+.read ul,.read ol{margin:4px 0 0;padding-left:20px}
+.read li{margin:3px 0}
+.read p{margin:0 0 6px}
+.start{display:grid;gap:14px}
+@media(min-width:900px){.start{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.start ol{margin:0;padding-left:22px}
+.start li{margin:6px 0}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.callout{border-radius:12px;padding:12px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bg));margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.btn{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.presets .btn{min-height:38px;padding:6px 12px;font-size:14px}
+.ctl{display:grid;gap:4px;margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+select{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;max-width:100%}
+/* reward table */
+.rt{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+.rt .h{font-weight:700;text-align:center;font-size:15px;padding:4px}
+.rt .rh{display:flex;align-items:center;justify-content:end;padding-right:8px;font-weight:700;color:var(--p1)}
+.rt .ch{color:var(--p2)}
+.rc{border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(22px,3vw,30px);font-weight:700;font-variant-numeric:tabular-nums;position:relative;padding:6px 2px}
+.rc small{font-size:12px;font-weight:600;color:var(--mute)}
+.rc.sel{border-color:var(--ink);border-width:3px}
+.rc .cnt{position:absolute;top:4px;right:6px;font-size:12px;font-weight:700;color:var(--mute)}
+.say{min-height:3em;margin:12px 0 0}
+/* bars */
+.barrow{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.bartrack{height:22px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:6px;position:relative;overflow:hidden}
+.bartrack .zero{position:absolute;top:0;bottom:0;width:2px;background:var(--mute)}
+.barfill{position:absolute;top:0;bottom:0;border-radius:4px;transition:left .2s,width .2s}
+.barrow .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.barrow.best span:first-child{font-weight:700}
+.fig{position:relative;height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:inherit}
+.two{display:grid;gap:18px}
+@media(min-width:760px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.three{display:grid;gap:18px}
+@media(min-width:1000px){.three{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)}}
+.worked{font-size:15px;line-height:1.6}
+.worked .line{padding:6px 0;border-bottom:1px solid var(--line)}
+.worked .line:last-child{border-bottom:0}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-bottom:8px}
+.kv b{font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:6px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.outcome{font-size:18px;font-weight:700;margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}
+tr.click:hover{background:var(--panel)}
+.scroll{overflow-x:auto}
+.moral{background:var(--ink);color:var(--bg)}
+.moral h2{color:var(--bg)}
+.cheat{display:grid;gap:14px}
+@media(min-width:760px){.cheat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cheat div{border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:12px;padding:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.barrow{grid-template-columns:5.5em minmax(0,1fr) 3.8em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <svg viewBox="0 0 1200 470" preserveAspectRatio="xMidYMax slice" aria-label="Night scene with three work sites and two team trucks">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1226"/><stop offset=".7" stop-color="#1f2c52"/><stop offset="1" stop-color="#3d3f6b"/></linearGradient>
+      <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a2e"/><stop offset="1" stop-color="#0f1f19"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".7"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1200" height="470" fill="url(#sky)"/>
+    <g id="stars" fill="#fff"></g>
+    <circle cx="1040" cy="80" r="26" fill="#f3efd8"/><circle cx="1052" cy="72" r="24" fill="#0f1830"/>
+    <g id="city" fill="#26305a"></g>
+    <path d="M0 470 V352 Q300 330 600 340 T1200 345 V470Z" fill="url(#gnd)"/>
+    <path d="M0 410 Q600 380 1200 410" stroke="#3b4a44" stroke-width="10" fill="none"/>
+    <g id="siteA">
+      <ellipse cx="300" cy="352" rx="90" ry="30" fill="url(#glow)" id="glowA" opacity="0"/>
+      <path d="M292 352 L298 262 L302 262 L308 352" stroke="#c9d3da" stroke-width="3" fill="none"/>
+      <path d="M294 330 L306 310 M306 330 L294 310 M295 300 L305 284 M305 300 L295 284" stroke="#c9d3da" stroke-width="2"/>
+      <rect x="250" y="322" width="60" height="30" rx="3" fill="#d8d2c2"/><rect x="258" y="332" width="20" height="10" fill="#6b6559"/>
+      <text x="300" y="378" text-anchor="middle" font-size="17" font-weight="700" fill="#ffb366" style="stroke:#0f1f19">A · Soweto hub</text>
+    </g>
+    <g id="siteB">
+      <ellipse cx="640" cy="352" rx="80" ry="28" fill="url(#glow)" id="glowB" opacity="0"/>
+      <rect x="610" y="312" width="44" height="40" rx="3" fill="#b9c7c4"/><rect x="616" y="318" width="32" height="6" fill="#4fd1cb"/><rect x="616" y="328" width="32" height="6" fill="#4fd1cb"/><rect x="616" y="338" width="32" height="6" fill="#4fd1cb"/>
+      <text x="632" y="378" text-anchor="middle" font-size="17" font-weight="700" fill="#7fe3dd" style="stroke:#0f1f19">B · Lenasia</text>
+    </g>
+    <g id="siteC">
+      <ellipse cx="960" cy="352" rx="80" ry="28" fill="url(#glow)" id="glowC" opacity="0"/>
+      <rect x="920" y="300" width="90" height="52" fill="#cfc6b0"/><path d="M912 302 L965 276 L1018 302Z" fill="#5b6b63"/>
+      <rect x="934" y="316" width="16" height="14" fill="#ffd166"/><rect x="980" y="316" width="16" height="14" fill="#ffd166"/>
+      <text x="965" y="378" text-anchor="middle" font-size="17" font-weight="700" fill="#cdd8d2" style="stroke:#0f1f19">C · Depot</text>
+    </g>
+    <g class="truck" id="tN"><rect x="-30" y="-24" width="40" height="22" rx="3" fill="#4d8dff"/><rect x="10" y="-18" width="18" height="16" rx="3" fill="#2e5fbf"/><rect x="14" y="-15" width="9" height="7" fill="#cfe1ff"/><circle cx="-18" cy="0" r="6" fill="#111"/><circle cx="18" cy="0" r="6" fill="#111"/><text x="-10" y="-8" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" style="stroke:none">N</text></g>
+    <g class="truck" id="tS"><rect x="-30" y="-24" width="40" height="22" rx="3" fill="#e0559f"/><rect x="10" y="-18" width="18" height="16" rx="3" fill="#a3226b"/><rect x="14" y="-15" width="9" height="7" fill="#ffd3ea"/><circle cx="-18" cy="0" r="6" fill="#111"/><circle cx="18" cy="0" r="6" fill="#111"/><text x="-10" y="-8" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" style="stroke:none">S</text></g>
+    <text id="rwd" x="600" y="440" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" style="stroke:#0f1f19"></text>
+  </svg>
+  <div class="ttl">
+    <h1>Night Shift Learners</h1>
+    <p>Two teams learn from rewards, one night at a time. Watch them learn the wrong lesson, then fix it with a single radio call.</p>
+  </div>
+  <div class="tonight" id="tonight">Night 1 of training: North tried the Soweto hub, South went to Lenasia. Shared reward −30.</div>
+</header>
+
+<nav class="ch" aria-label="Sections">
+  <a href="#start">Start here</a><a href="#game">The game</a><a href="#update">One update</a><a href="#explore">Explore or exploit</a><a href="#train">Train them</a><a href="#why">Why C feels safe</a><a href="#seeds">20 pairs</a><a href="#llm">LLM agents</a><a href="#moral">Cheat sheet</a>
+</nav>
+<section class="band" id="start" style="padding-bottom:0"><div class="in">
+  <div class="panel">
+    <h2 style="font-size:clamp(24px,3vw,32px)">Start here: the whole story in one paragraph</h2>
+    <p style="max-width:75ch">Two night-shift teams, <span class="r1">North</span> and <span class="r2">South</span>, each pick a site every night without talking. They share one reward. Each team keeps a <b>Q value</b> for each site: think of it as its <b>gut feeling</b> about how good that site is. All gut feelings start at 0. After every night, the feeling for the site it chose moves 10% of the way towards the reward it actually got. Nobody tells them the rules; they learn only from rewards. The charts below show those gut feelings changing over thousands of nights.</p>
+    <div class="start">
+      <div>
+        <h3>Go through the page in this order</h3>
+        <ol>
+          <li><b>The game</b>: read the reward table. Note the −30 trap.</li>
+          <li><b>One update</b>: press <i>Page example</i>, then <i>Apply</i> twice. Gut feeling for A goes 2 → 2.9 → −0.39. One bad night undoes more than one good night.</li>
+          <li><b>Explore or exploit</b>: see that early nights are mostly random.</li>
+          <li><b>Train them</b>: press <i>Step 1 night</i> five times, then <i>Play</i>. Watch the orange A line sink and the grey C line win.</li>
+          <li><b>Why C feels safe</b>: the maths behind what you just watched.</li>
+          <li>Switch the trainer to <b>North announces</b> and play again. Then look at <b>20 pairs</b>.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>The colours, everywhere on this page</h3>
+        <div class="key">
+          <span class="dot" style="background:var(--p1)"></span><span><span class="r1">Blue</span> = North team</span>
+          <span class="dot" style="background:var(--p2)"></span><span><span class="r2">Pink</span> = South team</span>
+          <span class="dot" style="background:var(--sA)"></span><span><span class="sA">Orange</span> = site A, Soweto hub (11 if both go, −30 if the other team is at B)</span>
+          <span class="dot" style="background:var(--sB)"></span><span><span class="sB">Teal</span> = site B, Lenasia (7 if both go)</span>
+          <span class="dot" style="background:var(--sC)"></span><span><span class="sC">Grey</span> = site C, the depot (5 if both stay; never negative)</span>
+        </div>
+        <p class="note" style="margin-top:10px">The one sentence to remember: when agents learn at the same time, each one's early mistakes become the other's lesson, so both can "correctly" learn the wrong thing. One radio message fixes what 3,000 nights of trial and error could not.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+
+<!-- GAME -->
+<section class="band" id="game"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">The night-shift game from Lab 4</div>
+    <h2>Two teams, three sites, one reward</h2>
+    <p>Every night two field teams, <span class="r1">North</span> and <span class="r2">South</span>, each pick a site without talking. They work for the same network, so they share <b>one reward</b>.</p>
+    <p><span class="sA">A</span> is the Soweto hub: a generator swap that needs both teams, worth 11. <span class="sB">B</span> is a battery swap in Lenasia. <span class="sC">C</span> is staying at the depot to clear paperwork: safe, worth a little.</p>
+    <p>The trap is the <b>−30</b>: one team at A while the other is at B. The lift is tried short-handed and the site stays down all night.</p>
+    <p><b>Try this:</b> click any cell to hear what happened that night.</p>
+    <div class="math">
+      <h3>The vocabulary</h3>
+      <p><b>Action</b>: the site a team picks. <b>Reward</b>: the number in the cell. <b>Q value</b>: a team's running estimate of what an action is worth, one number per site, <code>q[0]</code>, <code>q[1]</code>, <code>q[2]</code>. <b>Policy</b>: how a team picks from its Q values (epsilon-greedy). <b>Episode</b>: one night.</p>
+      <p class="note">This is a version of the <b>climbing game</b> from Claus and Boutilier (1998), built to make independent learners fail.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="read"><h4>How to read this table</h4><ul><li><span class="r1">North</span> picks a row, <span class="r2">South</span> picks a column. The cell where they meet is the reward <b>both</b> teams get.</li><li>Green numbers are good nights, red are disasters. The best cell is A + A (11). The worst are A + B and B + A (−30).</li><li>Going to A alone is not always −30: if the other team stays at the depot (C), it is 0. Only C can never go negative.</li></ul></div>
+    <div class="rt" id="rt"></div>
+    <p class="say" id="rtsay">North picks a row, South picks a column. Both teams get the number in the cell.</p>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- UPDATE -->
+<section class="band" id="update"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">The update rule</div>
+    <h2>Learning from one night</h2>
+    <p>After each night a team nudges its estimate for the site it visited towards the reward it just got. The <b>learning rate α</b> sets how far it moves. Lab 4 uses α = 0.1, so each night moves the estimate 10% of the way.</p>
+    <div class="eq" style="font-size:20px">Q(a) ← Q(a) + α · ( r − Q(a) )</div>
+    <p><b>r − Q(a)</b> is the <b>surprise</b>: how far the reward was from what the team expected. In TypeScript it's one line:</p>
+    <div class="eq"><code>q[action] += alpha * (r - q[action]);</code></div>
+    <p class="note">Full Q-learning adds γ · max Q(s′, a′) inside the bracket for the value of the next state. The night-shift game ends after one choice, so that term is 0 and Lab 4 leaves it out.</p>
+    <div class="callout"><b>Try this:</b> press <i>Page example</i>, then <i>Apply</i> twice. A good night at A moves Q(A) from 2 to 2.9. One bad night drags it to −0.39.</div>
+  </div>
+  <div class="panel">
+    <div class="read"><h4>How to read this</h4><ul><li>The line is a ruler of possible rewards, from −30 on the left to 11 on the right.</li><li><b>Hollow circle</b> = the gut feeling before tonight (old Q). <b style="color:var(--good)">Green</b> or <b style="color:var(--bad)">red dot</b> = tonight's reward r.</li><li><b>Thick black bar</b> = how far the feeling moves: α of the gap. With α = 0.1 it covers one tenth of the dashed gap.</li><li><b style="color:var(--sA)">Orange dot</b> = the new gut feeling. Press <i>Apply</i> to make it the starting point for the next night.</li></ul></div>
+    <div class="presets btns" style="margin-bottom:6px">
+      <button class="btn" id="exPage">Page example</button>
+      <button class="btn" id="exCheck">Check question (Q 5, α 0.5)</button>
+    </div>
+    <div class="ctl"><label for="uq"><span>Current estimate <b>Q(A)</b></span><b class="num" id="uqv"></b></label><input type="range" id="uq" min="-300" max="110" value="20"></div>
+    <div class="ctl"><label for="ua"><span>Learning rate <b>α</b></span><b class="num" id="uav"></b></label><input type="range" id="ua" min="1" max="100" value="10"></div>
+    <div style="font-size:15px;margin:6px 0">Tonight's reward <b>r</b> (pick what South did):</div>
+    <div class="btns presets" id="ur"></div>
+    <div class="fig" id="ufig" style="height:120px;margin-top:10px"><svg id="usvg" role="img" aria-label="Number line showing the estimate moving towards the reward"></svg></div>
+    <div class="eq" id="ueq"></div>
+    <div class="btns"><button class="btn pri" id="uapply">Apply: this becomes the new Q(A)</button></div>
+    <ol class="note" id="ulog" style="margin:10px 0 0;padding-left:22px"></ol>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- EXPLORE -->
+<section class="band" id="explore"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Epsilon-greedy</div>
+    <h2>Explore or exploit</h2>
+    <p>Always picking the highest Q value means never finding out whether another site is better. Always picking at random means never using what you learned. <b>Epsilon-greedy</b> mixes the two: roll a random number; if it is below ε, pick a random site (explore), otherwise pick the best-known site (exploit).</p>
+    <div class="eq"><code>if (rnd() &lt; epsilon) return randomSite(); else return argmax(q);</code></div>
+    <p>Lab 4 starts with ε = 1 (pure exploring) and lowers it in a straight line to 0.05 by half-way through training:</p>
+    <div class="eq">ε(night) = max( 0.05, 1 − night ÷ (nights ÷ 2) )</div>
+  </div>
+  <div class="panel">
+    <div class="read"><h4>How to read this chart</h4><ul><li>Left to right: the 3,000 training nights. Up the side: ε, the chance a team picks a random site tonight.</li><li>The <span class="r1">blue line</span> starts at 1 (every pick random), falls in a straight line, and stays at 0.05 from night 1,500 (1 random pick in 20).</li><li>Drag the slider to move the dashed line. The bars below show how likely each kind of pick is on that night.</li><li>What matters: in the first few hundred nights the other team is almost random, and that is exactly when each team forms its gut feelings.</li></ul></div>
+    <div class="ctl"><label for="en"><span>Night (of 3,000)</span><b class="num" id="env"></b></label><input type="range" id="en" min="0" max="2999" value="600"></div>
+    <div class="fig" id="efig" style="height:200px"><svg id="esvg" role="img" aria-label="Epsilon falling from 1 to 0.05 by night 1,500"></svg></div>
+    <div id="ebars"></div>
+    <p class="note" id="enote" style="margin:6px 0 0"></p>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- TRAIN -->
+<section class="band" id="train"><div class="in">
+  <div class="ch-grid" style="margin-bottom:18px">
+    <div class="story">
+      <div class="kicker">The simulator</div>
+      <h2>Train two learners</h2>
+      <p>This runs the same algorithm as <code>qlearners.ts</code>, with the same random number generator, so seed 1 here gives the same result as seed 1 in your lab.</p>
+      <p><b>Independent</b>: each team only sees its own site and the reward. <b>North announces</b>: North radios its site first, and South keeps a separate Q table for each announcement.</p>
+    </div>
+    <div class="callout" style="margin-top:0"><b>Try this:</b> press <i>Step 1 night</i> a few times and read the worked maths. Then press <i>Play</i> and watch North's orange line for A sink in the first few hundred nights. Finally switch to <i>North announces</i> and run seed 1 again.</div>
+  </div>
+  <div class="panel">
+    <div class="btns" style="align-items:center;margin-bottom:6px">
+      <button class="btn on" data-mode="ind">Independent</button><button class="btn" data-mode="sig">North announces</button>
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-left:6px">Seed <select id="seed"></select></label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px">Nights <select id="eps"><option>500</option><option>1000</option><option selected>3000</option><option>5000</option></select></label>
+    </div>
+    <div class="btns" style="margin-bottom:12px">
+      <button class="btn" id="tRestart">Restart</button><button class="btn" id="tStep">Step 1 night</button><button class="btn pri" id="tPlay">Play</button><button class="btn" id="tFinish">Finish training</button>
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px">Speed <select id="speed"><option value="1">1 night per tick</option><option value="5">5</option><option value="25" selected>25</option><option value="100">100</option></select></label>
+    </div>
+    <div class="read"><h4>How to read the trainer</h4>
+      <p><b>Left, "Tonight, worked out":</b> the last night in plain maths. A roll below ε means a random site (explore). Otherwise the team goes to its current favourite (exploit). Then the reward and both updates are worked out with real numbers.</p>
+      <p><b>Middle and right, the bars:</b> each team's current gut feeling for A, B and C. The thin vertical line is 0, so bars to its left are negative. The ★ marks the site the team would pick right now.</p>
+      <p><b>The line charts:</b> the same gut feelings over time. Left to right is night 1 to the last night. Up and down is the Q value, from −30 to 10. One line per site: <span class="sA">orange A</span>, <span class="sB">teal B</span>, <span class="sC">grey C</span>. The grey shaded area is the early phase where ε is still high and picks are mostly random.</p>
+      <p><b>What to watch with Independent:</b> the orange A line gets dragged below zero during the shaded phase, because many A nights meet the other team at B (−30). The grey C line climbs towards 5 and ends on top, so the ★ lands on C for both teams.</p>
+      <p><b>What to watch with North announces:</b> South gets a separate table for each thing North can say. Choose "when North says A" above South's chart. Its A line climbs towards 11 because those nights never include a −30 from North being elsewhere, and its B line drops to −30, because B while North is at A is the disaster cell. North's A line follows once South reliably joins it.</p>
+    </div>
+    <div class="three">
+      <div>
+        <h3>Tonight, worked out</h3>
+        <div class="kv" id="tkv"></div>
+        <div class="worked" id="tworked"></div>
+        <p class="outcome" id="tout"></p>
+      </div>
+      <div>
+        <h3><span class="r1">North</span>'s Q values</h3>
+        <div id="qN"></div>
+        <div class="fig" id="fN" style="height:200px;margin-top:10px"><svg id="sN" role="img" aria-label="North's Q values over training"></svg></div>
+      </div>
+      <div>
+        <h3><span class="r2">South</span>'s Q values <span id="sTitle" class="note"></span></h3>
+        <div id="sSelWrap" hidden style="margin-bottom:6px"><select id="sSel" aria-label="Which of South's tables to show"><option value="0">when North says A</option><option value="1">when North says B</option><option value="2">when North says C</option></select></div>
+        <div id="qS"></div>
+        <div class="fig" id="fS" style="height:200px;margin-top:10px"><svg id="sS" role="img" aria-label="South's Q values over training"></svg></div>
+      </div>
+    </div>
+    <div class="legend"><span><span class="dot" style="background:var(--sA)"></span>Q(A)</span><span><span class="dot" style="background:var(--sB)"></span>Q(B)</span><span><span class="dot" style="background:var(--sC)"></span>Q(C)</span><span class="note">Shaded area: nights where ε is above 0.05 (still exploring a lot).</span></div>
+    <h3 style="margin-top:18px">Where they met in the last 200 nights</h3>
+    <p class="note" style="max-width:70ch">The same reward table as at the top. The small number in each corner is how many of the last 200 nights the teams met there, and the cell is tinted darker the more often. After training, the darkest cell is where the pair settled: C + C for independent learners, A + A for most seeds with an announcement.</p>
+    <div class="rt" id="meet" style="max-width:560px"></div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- WHY -->
+<section class="band" id="why"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Non-stationarity</div>
+    <h2>Why C feels safe</h2>
+    <p>A team's Q(A) is really an average of the rewards it got at A, and that depends on where the <b>other</b> team was at the time. Early on the other team is exploring at random, so A looks terrible.</p>
+    <p>The slider sets how often the partner is at A. The rest of the time it is at B or C, half and half. Each line is the expected reward for going to that site:</p>
+    <div class="eq">E[A] = 11·x − 30·(1 − x)/2 + 0·(1 − x)/2</div>
+    <div class="eq">E[B] = −30·x + 7·(1 − x)/2 + 6·(1 − x)/2</div>
+    <div class="eq">E[C] = 0·x + 0·(1 − x)/2 + 5·(1 − x)/2</div>
+    <p>A only becomes the best choice once the partner is at A more than <b>about 61%</b> of the time (26x − 15 = 2.5 − 2.5x gives x = 17.5 ÷ 28.5 ≈ 0.614). Independent learners never get there: each one avoids A because the other one does. That moving target is <b>non-stationarity</b>. The rewards for an action keep changing because the other agent keeps learning.</p>
+  </div>
+  <div class="panel">
+    <div class="read"><h4>How to read this chart</h4><ul><li>Left to right (<b>x</b>): how often the <b>other</b> team is at A, from never (0%) to always (100%). The rest of the time it is at B or C, half and half.</li><li>Up and down: the average reward you would get for going to each site. One line per site: <span class="sA">orange A</span>, <span class="sB">teal B</span>, <span class="sC">grey C</span>. The highest line is the best choice.</li><li>The tinted bands and labels along the top show which site is best in that range: B on the far left, C in the middle, A only on the right.</li><li>The orange A line crosses the grey C line at about <b>61%</b>. Below that, C beats A. A partner who is still exploring is at A only about 33% of the time, so learners conclude that C is safer.</li></ul></div>
+    <div class="ctl"><label for="wx"><span>Chance the partner is at A (<b>x</b>)</span><b class="num" id="wxv"></b></label><input type="range" id="wx" min="0" max="100" value="33"></div>
+    <div class="btns presets"><button class="btn" data-x="0.3333333333">Partner picks at random</button><button class="btn" data-x="0.614">Tipping point</button><button class="btn" data-x="1">Partner always at A</button></div>
+    <div class="fig" id="wfig" style="margin-top:10px"><svg id="wsvg" role="img" aria-label="Expected reward of A, B and C as the partner's chance of being at A changes"></svg></div>
+    <div id="wbars"></div>
+    <p class="outcome" id="wout"></p>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- SEEDS -->
+<section class="band" id="seeds"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">What your lab prints</div>
+    <h2>Twenty pairs of teams</h2>
+    <p><code>qlearners.ts</code> trains 20 pairs, seeds 1 to 20, for 3,000 nights each, then reports where each pair ended up. This table runs the same code in your browser.</p>
+    <p>The signal doesn't change anyone's rewards. It changes what South <b>learns from</b>: "go to A when North says A" is learned on its own, without the −30 nights from the times North went somewhere else.</p>
+    <p class="callout" id="seedsum"></p>
+    <p class="note">Click a row to load that seed into the simulator.</p>
+  </div>
+  <div class="panel scroll" id="seedpanel"><div class="read"><h4>How to read this table</h4><ul><li>Each row is a new pair of teams trained from scratch for 3,000 nights. The seed only changes the luck of the random picks.</li><li>"CC · 5" means that after training North picks C, South picks C, and they earn 5 a night. <span style="color:var(--good);font-weight:700">Green</span> means they found the best plan, A + A for 11.</li><li>Same seed, two columns: the only difference is whether North announces its site first.</li></ul></div><table id="seedtab"></table></div>
+</div></section>
+<hr class="sep">
+
+<!-- LLM -->
+<section class="band" id="llm"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Lab 4, part 2</div>
+    <h2>What changes with LLM agents</h2>
+    <p>In the second part of Lab 4, two Claude agents play the same game. North may send one radio message before both choose. With one message they can agree on A at the first attempt, which the Q-learners above never managed in 3,000 nights.</p>
+    <p>LLM agents don't update weights while they run. Their "learning" happens in the prompt: the rules, the history, and other agents' messages. That is also the risk. An agent that follows messages can be steered by a wrong or hostile message, which is what Lab 6 guards against.</p>
+  </div>
+  <div class="panel scroll">
+    <table>
+      <tr><th></th><th>RL agent</th><th>LLM agent</th></tr>
+      <tr><td><b>Knowledge</b></td><td>Q table or weights, updated by rewards</td><td>Fixed weights plus prompt and context</td></tr>
+      <tr><td><b>Improves by</b></td><td>Thousands of trials</td><td>Reading instructions, history, messages</td></tr>
+      <tr><td><b>Data needed</b></td><td>Many episodes, often simulated</td><td>A good description of the task</td></tr>
+      <tr><td><b>Coordination</b></td><td>Has to be learned</td><td>Can be agreed in plain language</td></tr>
+      <tr><td><b>Risk</b></td><td>Learns the wrong lesson from unlucky early rewards</td><td>Follows a persuasive but wrong message</td></tr>
+    </table>
+  </div>
+</div></section>
+
+<!-- MORAL -->
+<section class="band moral" id="moral"><div class="in">
+  <h2>What to take into Lab 4</h2>
+  <div class="cheat" style="margin-top:18px">
+    <div><h3>The update</h3><p>Q(a) ← Q(a) + α(r − Q(a)). With α = 0.1, Q = 2 and r = 11 you get 2.9. With α = 0.5, Q = 5 and r = 11 you get 8.</p></div>
+    <div><h3>Epsilon-greedy</h3><p>Random site with probability ε, otherwise argmax Q, ties broken at random. ε goes from 1 to 0.05 by half-way.</p></div>
+    <div><h3>Many learners</h3><p>Each learner is part of the other's environment, so rewards shift under it. A cheap signal, or a table per signal, removes most of that uncertainty.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const M="−";
+const fx=(v,d=2)=>{const s=Math.abs(v).toFixed(d);return (v<0&&+s!==0?M:"")+s};
+const SITES=["A","B","C"],SNAME=["Soweto hub","Lenasia","depot"],SCOL=["var(--sA)","var(--sB)","var(--sC)"];
+const REWARD=[[11,-30,0],[-30,7,6],[0,0,5]];
+const ALPHA=0.1;
+const STORY=[["Both teams at the Soweto hub. The generator swap goes smoothly. Best night possible.","North is at Soweto alone, South is at Lenasia. The lift is tried short-handed and the site stays down all night.","North is at Soweto alone, South does paperwork. Nothing gets fixed."],["South is at Soweto alone, North is at Lenasia. The lift fails and the site stays down all night.","Both at Lenasia. A solid battery swap.","North swaps batteries in Lenasia, South does paperwork. Not bad."],["South is at Soweto alone while North does paperwork. Nothing gets fixed.","South is at Lenasia, North does paperwork. The swap takes longer but gets done.","Both teams clear paperwork at the depot. Safe and dull."]];
+
+/* hero */
+{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+ $("#stars").innerHTML=Array.from({length:80},()=>`<circle cx="${(r()*1200)|0}" cy="${(r()*230)|0}" r="${(r()*1.3+.4).toFixed(1)}" opacity="${(r()*.6+.3).toFixed(2)}"/>`).join("");
+ let x=0,c="";while(x<1200){const w=20+r()*50,h=20+r()*60;c+=`<rect x="${x.toFixed(0)}" y="${(345-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}"/>`;x+=w+r()*14}
+ $("#city").innerHTML=c;}
+const SX=[300,640,965];
+function scene(n,s,r,txt){
+ const nx=SX[n]-40,sx=SX[s]+40;
+ $("#tN").style.transform=`translate(${n===s?nx:SX[n]}px,404px)`;
+ $("#tS").style.transform=`translate(${n===s?sx:SX[s]}px,${n===s?404:418}px)`;
+ ["A","B","C"].forEach((k,i)=>$("#glow"+k).setAttribute("opacity",(i===n&&i===s&&r>0)?"1":"0"));
+ const t=$("#rwd");t.textContent=(r>0?"+":"")+fx(r,0);t.setAttribute("fill",r<0?"#ff8a94":r>=7?"#8ff0c0":"#ffffff");
+ if(txt)$("#tonight").textContent=txt;
+}
+
+/* reward table */
+function rtable(el,opt={}){
+ let h=`<div></div>`+SITES.map((s,j)=>`<div class="h ch">South ${s}</div>`).join("");
+ SITES.forEach((s,i)=>{h+=`<div class="rh">North ${s}</div>`+SITES.map((_,j)=>{const v=REWARD[i][j];const c=v<0?"var(--bad)":v>=7?"var(--good)":"var(--ink)";const cnt=opt.counts?opt.counts[i][j]:null;const bg=cnt!=null&&opt.total?`background:color-mix(in srgb,${c} ${Math.round(cnt/opt.total*70)}%,var(--bg))`:"";return `<button class="rc${opt.sel&&opt.sel[0]===i&&opt.sel[1]===j?" sel":""}" data-i="${i}" data-j="${j}" style="color:${c};${bg}">${fx(v,0)}${cnt!=null?`<span class="cnt">${cnt}×</span>`:""}</button>`}).join("")});
+ el.innerHTML=h;
+}
+let rtSel=[0,1];
+function drawRT(){rtable($("#rt"),{sel:rtSel})}
+$("#rt").addEventListener("click",e=>{const b=e.target.closest(".rc");if(!b)return;const i=+b.dataset.i,j=+b.dataset.j;rtSel=[i,j];drawRT();
+ $("#rtsay").innerHTML=`<span class="r1">North</span> at <b>${SITES[i]}</b>, <span class="r2">South</span> at <b>${SITES[j]}</b>: ${STORY[i][j]} Shared reward <b>${fx(REWARD[i][j],0)}</b>.`;
+ scene(i,j,REWARD[i][j],`You picked: North at ${SITES[i]}, South at ${SITES[j]}. Shared reward ${fx(REWARD[i][j],0)}.`)});
+drawRT();
+
+/* ---------- update calculator ---------- */
+const U={q:2,a:.1,r:11,log:[]};
+$("#ur").innerHTML=[[11,"South at A"],[-30,"South at B"],[0,"South at C"]].map(([v,l])=>`<button class="btn" data-r="${v}">${fx(v,0)} · ${l}</button>`).join("");
+const ufig=$("#ufig"),usvg=$("#usvg");
+function drawU(){
+ const W=ufig.clientWidth,H=ufig.clientHeight;if(!W)return;
+ const L=20,R=20,lo=-32,hi=13,x=v=>L+(v-lo)/(hi-lo)*(W-L-R),y=64;
+ const nq=U.q+U.a*(U.r-U.q);
+ let s=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>`;
+ [-30,-20,-10,0,10].forEach(v=>s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${y-5}" y2="${y+5}" stroke="var(--mute)"/><text x="${x(v)}" y="${y+24}" text-anchor="middle" font-size="13" fill="var(--mute)">${fx(v,0)}</text>`);
+ s+=`<line x1="${x(U.q)}" x2="${x(U.r)}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="4 4"/>`;
+ s+=`<line x1="${x(U.q)}" x2="${x(nq)}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="5"/>`;
+ s+=`<circle cx="${x(U.r)}" cy="${y}" r="8" fill="${U.r<0?"var(--bad)":"var(--good)"}"/><text x="${x(U.r)}" y="${y-16}" text-anchor="middle" font-size="13" font-weight="700" fill="${U.r<0?"var(--bad)":"var(--good)"}">r = ${fx(U.r,0)}</text>`;
+ s+=`<circle cx="${x(U.q)}" cy="${y}" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`;
+ s+=`<circle cx="${x(nq)}" cy="${y}" r="7" fill="var(--sA)"/><text x="${x(nq)}" y="${y-36}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sA)">new Q ${fx(nq)}</text>`;
+ usvg.setAttribute("viewBox",`0 0 ${W} ${H}`);usvg.innerHTML=s;
+}
+new ResizeObserver(drawU).observe(ufig);
+function setU(){
+ $("#uq").value=Math.round(U.q*10);$("#ua").value=Math.round(U.a*100);$("#uqv").textContent=fx(U.q);$("#uav").textContent=fx(U.a);
+ document.querySelectorAll("#ur .btn").forEach(b=>b.classList.toggle("on",+b.dataset.r===U.r));
+ const sur=U.r-U.q,step=U.a*sur,nq=U.q+step;
+ $("#ueq").innerHTML=`Q(A) = ${fx(U.q)} + ${fx(U.a)} × (${fx(U.r,0)} ${M} ${U.q<0?"("+fx(U.q)+")":fx(U.q)}) = ${fx(U.q)} + ${fx(U.a)} × ${fx(sur)} = ${fx(U.q)} ${step<0?M:"+"} ${fx(Math.abs(step))} = <b>${fx(nq)}</b>`;
+ $("#ulog").innerHTML=U.log.map(t=>`<li>${t}</li>`).join("");
+ drawU();
+}
+$("#uq").addEventListener("input",e=>{U.q=e.target.value/10;setU()});
+$("#ua").addEventListener("input",e=>{U.a=e.target.value/100;setU()});
+$("#ur").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;U.r=+b.dataset.r;setU()});
+$("#uapply").addEventListener("click",()=>{const nq=+(U.q+U.a*(U.r-U.q)).toFixed(4);U.log.push(`Q(A) ${fx(U.q)} → ${fx(nq)} after a reward of ${fx(U.r,0)}`);U.q=nq;if(U.log.length===1&&U.r===11&&U.a===.1)U.r=-30;setU()});
+$("#exPage").addEventListener("click",()=>{U.q=2;U.a=.1;U.r=11;U.log=[];setU()});
+$("#exCheck").addEventListener("click",()=>{U.q=5;U.a=.5;U.r=11;U.log=[];setU()});
+setU();
+
+/* ---------- epsilon ---------- */
+const epsAt=(ep,eps)=>Math.max(.05,1-ep/(eps/2));
+const efig=$("#efig"),esvg=$("#esvg");let EN=600;
+function drawE(){
+ const W=efig.clientWidth,H=efig.clientHeight;if(!W)return;
+ const L=40,R=14,T=12,B=28,x=n=>L+n/3000*(W-L-R),y=v=>T+(1-v)*(H-T-B);
+ let s="";[0,.5,1].forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+5}" text-anchor="end" font-size="13" fill="var(--mute)">${v}</text>`);
+ [0,1500,3000].forEach(n=>s+=`<text x="${x(n)}" y="${H-6}" text-anchor="${n===0?"start":n===3000?"end":"middle"}" font-size="13" fill="var(--mute)">${n.toLocaleString("en")}</text>`);
+ s+=`<polyline points="${x(0)},${y(1)} ${x(1425)},${y(.05)} ${x(3000)},${y(.05)}" fill="none" stroke="var(--p1)" stroke-width="3"/>`;
+ const e=epsAt(EN,3000);s+=`<line x1="${x(EN)}" x2="${x(EN)}" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="4 4"/><circle cx="${x(EN)}" cy="${y(e)}" r="6" fill="var(--p1)"/><text x="${Math.min(x(EN)+10,W-80)}" y="${y(e)-10}" font-size="14" font-weight="700" fill="var(--p1)">ε = ${fx(e,3)}</text>`;
+ esvg.setAttribute("viewBox",`0 0 ${W} ${H}`);esvg.innerHTML=s;
+}
+new ResizeObserver(drawE).observe(efig);
+function setE(n){EN=n;$("#env").textContent=(n+1).toLocaleString("en");const e=epsAt(n,3000);
+ const pg=1-e+e/3,po=e/3;
+ $("#ebars").innerHTML=[["Best-known site",pg,"var(--ink)"],["Each other site",po,"var(--mute)"]].map(([l,v,c])=>`<div class="barrow"><span>${l}</span><div class="bartrack"><div class="barfill" style="left:0;width:${v*100}%;background:${c}"></div></div><span class="v">${(v*100).toFixed(1)}%</span></div>`).join("");
+ $("#enote").innerHTML=`ε = 1 ${M} ${n.toLocaleString("en")} ÷ 1,500 = ${fx(Math.max(1-n/1500,0),3)}${1-n/1500<.05?`, floored at 0.05`:""}. A random pick can also land on the best site, so it is chosen ${fx(1-e,3)} + ${fx(e,3)} ÷ 3 = ${(pg*100).toFixed(1)}% of the time.`;
+ drawE()}
+$("#en").addEventListener("input",e=>setE(+e.target.value));
+setE(600);
+
+/* ---------- trainer (same algorithm and RNG as qlearners.ts) ---------- */
+function seededRandom(seed){let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function greedy(q,rnd){const best=Math.max(...q);const ties=q.flatMap((v,i)=>v===best?[i]:[]);const k=Math.floor(rnd()*ties.length);return {a:ties[k],ties}}
+function choose(q,eps,rnd){const roll=rnd();if(roll<eps){const a=Math.floor(rnd()*q.length);return {a,roll,explore:true}}const g=greedy(q,rnd);return {a:g.a,roll,explore:false,ties:g.ties}}
+function train(mode,episodes,seed,keep){
+ const rnd=seededRandom(seed),qN=[0,0,0],qS=mode==="sig"?[[0,0,0],[0,0,0],[0,0,0]]:[0,0,0];
+ for(let ep=0;ep<episodes;ep++){const e=epsAt(ep,episodes);const a=choose(qN,e,rnd).a;const tS=mode==="sig"?qS[a]:qS;const b=choose(tS,e,rnd).a;const r=REWARD[a][b];qN[a]+=ALPHA*(r-qN[a]);tS[b]+=ALPHA*(r-tS[b])}
+ const n=greedy(qN,rnd).a,s=greedy(mode==="sig"?qS[n]:qS,rnd).a;return {n,s,r:REWARD[n][s]};
+}
+const T={mode:"ind",seed:1,eps:3000,ep:0,timer:null,last:null,final:null};
+function reset(){
+ T.rnd=seededRandom(T.seed);T.qN=[0,0,0];T.qS=T.mode==="sig"?[[0,0,0],[0,0,0],[0,0,0]]:[0,0,0];
+ T.ep=0;T.last=null;T.final=null;T.hN=[];T.hS=[];T.meet=[];
+}
+function stepT(){
+ if(T.ep>=T.eps)return;
+ const ep=T.ep,e=epsAt(ep,T.eps);
+ const qN0=T.qN.slice();const cn=choose(T.qN,e,T.rnd);const a=cn.a;
+ const tS=T.mode==="sig"?T.qS[a]:T.qS;const qS0=tS.slice();const cs=choose(tS,e,T.rnd);const b=cs.a;
+ const r=REWARD[a][b];T.qN[a]+=ALPHA*(r-T.qN[a]);tS[b]+=ALPHA*(r-tS[b]);
+ T.ep++;T.last={ep,e,cn,cs,a,b,r,qN0,qS0,nN:T.qN[a],nS:tS[b]};
+ T.hN.push(T.qN.slice());T.hS.push(T.mode==="sig"?T.qS.map(x=>x.slice()):T.qS.slice());
+ T.meet.push(a*3+b);if(T.meet.length>200)T.meet.shift();
+ if(T.ep>=T.eps){const n=greedy(T.qN,T.rnd).a,s=greedy(T.mode==="sig"?T.qS[n]:T.qS,T.rnd).a;T.final={n,s,r:REWARD[n][s]}}
+}
+function sTable(){return T.mode==="sig"?T.qS[+$("#sSel").value]:T.qS}
+function qbars(el,q,label){
+ const lo=-32,hi=12,z=(0-lo)/(hi-lo)*100,best=Math.max(...q);
+ el.innerHTML=q.map((v,i)=>{const p=(v-lo)/(hi-lo)*100;const l=Math.min(p,z),w=Math.abs(p-z);return `<div class="barrow${v===best?" best":""}"><span style="color:${SCOL[i]}">${label}(${SITES[i]})${v===best?" ★":""}</span><div class="bartrack"><div class="zero" style="left:${z}%"></div><div class="barfill" style="left:${l}%;width:${w}%;background:${SCOL[i]}"></div></div><span class="v">${fx(v)}</span></div>`}).join("");
+}
+function chart(fig,svg,hist,pick){
+ const W=fig.clientWidth,H=fig.clientHeight;if(!W)return;
+ const L=38,R=8,T0=10,B=24,lo=-32,hi=12,N=T.eps,x=n=>L+n/N*(W-L-R),y=v=>T0+(hi-v)/(hi-lo)*(H-T0-B);
+ let s=`<rect x="${x(0)}" y="${T0}" width="${x(N*0.475)-x(0)}" height="${H-T0-B}" fill="var(--line)" opacity=".35"/>`;
+ [-30,-15,0,10].forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+5}" text-anchor="end" font-size="12" fill="var(--mute)">${fx(v,0)}</text>`);
+ s+=`<text x="${x(0)}" y="${H-6}" font-size="12" fill="var(--mute)">night 1</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--mute)">${N.toLocaleString("en")}</text>`;
+ const n=hist.length,stepN=Math.max(1,Math.floor(n/(W-L-R)));
+ [0,1,2].forEach(i=>{let pts=[];for(let k=0;k<n;k+=stepN)pts.push(`${x(k+1).toFixed(1)},${y(pick(hist[k])[i]).toFixed(1)}`);if(n)pts.push(`${x(n).toFixed(1)},${y(pick(hist[n-1])[i]).toFixed(1)}`);s+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${SCOL[i]}" stroke-width="2.5"/>`});
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+const fN=$("#fN"),fS=$("#fS");
+function drawCharts(){chart(fN,$("#sN"),T.hN,h=>h);const k=+$("#sSel").value;chart(fS,$("#sS"),T.hS,h=>T.mode==="sig"?h[k]:h)}
+new ResizeObserver(drawCharts).observe(fN);new ResizeObserver(drawCharts).observe(fS);
+function pickTxt(who,cls,c,e,q0,tableNote){
+ if(c.explore)return `<span class="${cls}">${who}</span> rolls ${fx(c.roll,3)} &lt; ε → <b>explores</b>: random site <b class="s${SITES[c.a]}">${SITES[c.a]}</b>.`;
+ const best=Math.max(...q0);
+ return `<span class="${cls}">${who}</span> rolls ${fx(c.roll,3)} ≥ ε → <b>exploits</b>${tableNote||""}: highest Q is ${fx(best)}${c.ties&&c.ties.length>1?` (a ${c.ties.length}-way tie, broken at random)`:""} → <b class="s${SITES[c.a]}">${SITES[c.a]}</b>.`;
+}
+function render(full=true){
+ const L=T.last;
+ $("#tkv").innerHTML=`<span>Night <b>${T.ep.toLocaleString("en")}</b> of ${T.eps.toLocaleString("en")}</span><span>ε <b>${fx(epsAt(Math.max(T.ep-1,0),T.eps),3)}</b></span><span>α <b>0.1</b></span><span>seed <b>${T.seed}</b></span>`;
+ if(!L){$("#tworked").innerHTML=`<div class="line">All Q values start at 0, so every site ties. Press <i>Step 1 night</i>.</div>`}
+ else{
+  const sig=T.mode==="sig";
+  $("#tworked").innerHTML=`<div class="line">${pickTxt("North","r1",L.cn,L.e,L.qN0)}</div>
+  ${sig?`<div class="line">North radios <b>"${SITES[L.a]}"</b>. South opens its table for "North says ${SITES[L.a]}".</div>`:""}
+  <div class="line">${pickTxt("South","r2",L.cs,L.e,L.qS0)}</div>
+  <div class="line">Shared reward REWARD[${SITES[L.a]}][${SITES[L.b]}] = <b>${fx(L.r,0)}</b></div>
+  <div class="line"><span class="r1">North</span>: Q(${SITES[L.a]}) = ${fx(L.qN0[L.a])} + 0.1 × (${fx(L.r,0)} ${M} ${L.qN0[L.a]<0?"("+fx(L.qN0[L.a])+")":fx(L.qN0[L.a])}) = <b>${fx(L.nN)}</b></div>
+  <div class="line"><span class="r2">South</span>${sig?` ["${SITES[L.a]}"]`:""}: Q(${SITES[L.b]}) = ${fx(L.qS0[L.b])} + 0.1 × (${fx(L.r,0)} ${M} ${L.qS0[L.b]<0?"("+fx(L.qS0[L.b])+")":fx(L.qS0[L.b])}) = <b>${fx(L.nS)}</b></div>`;
+ }
+ const F=T.final;
+ $("#tout").innerHTML=F?`Trained. Greedy plan: North → ${SITES[F.n]}, South → ${SITES[F.s]}. Reward <span style="color:${F.r===11?"var(--good)":"var(--bad)"}">${fx(F.r,0)}</span>${F.r===11?": they found the best plan.":F.r>0?": a safe plan, not the best one (11).":"."}`:"";
+ qbars($("#qN"),T.qN,"Q");qbars($("#qS"),sTable(),"Q");
+ $("#sSelWrap").hidden=T.mode!=="sig";$("#sTitle").textContent=T.mode==="sig"?"(one table per announcement)":"";
+ const cnt=[[0,0,0],[0,0,0],[0,0,0]];T.meet.forEach(k=>cnt[(k/3)|0][k%3]++);rtable($("#meet"),{counts:cnt,total:Math.max(1,T.meet.length)});
+ if(full)drawCharts();
+ if(L)scene(L.a,L.b,L.r,`Training night ${T.ep.toLocaleString("en")}${T.mode==="sig"?" (North announces)":""}: North went to ${SITES[L.a]}, South went to ${SITES[L.b]}. Shared reward ${fx(L.r,0)}.`);
+ $("#tPlay").textContent=T.timer?"Pause":"Play";
+}
+function stopT(){if(T.timer){clearInterval(T.timer);T.timer=null}}
+$("#tStep").addEventListener("click",()=>{stopT();stepT();render()});
+$("#tPlay").addEventListener("click",()=>{if(T.timer){stopT();render();return}if(T.ep>=T.eps)reset();T.timer=setInterval(()=>{const k=+$("#speed").value;for(let i=0;i<k;i++)stepT();render();if(T.ep>=T.eps){stopT();render()}},k1());render()});
+const k1=()=>+$("#speed").value===1?350:60;
+$("#tFinish").addEventListener("click",()=>{stopT();while(T.ep<T.eps)stepT();render()});
+$("#tRestart").addEventListener("click",()=>{stopT();reset();render()});
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{T.mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));stopT();reset();render()}));
+$("#seed").innerHTML=Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join("");
+$("#seed").addEventListener("change",e=>{T.seed=+e.target.value;stopT();reset();render()});
+$("#eps").addEventListener("change",e=>{T.eps=+e.target.value;stopT();reset();render()});
+$("#sSel").addEventListener("change",()=>render());
+reset();render();
+
+/* ---------- why C ---------- */
+const wfig=$("#wfig"),wsvg=$("#wsvg");let WX=1/3;
+const EA=x=>26*x-15,EB=x=>6.5-36.5*x,EC=x=>2.5*(1-x);
+function drawW(){
+ const W=wfig.clientWidth,H=wfig.clientHeight;if(!W)return;
+ const L=40,R=14,T0=26,B=28,lo=-31,hi=12,x=v=>L+v*(W-L-R),y=v=>T0+(hi-v)/(hi-lo)*(H-T0-B);
+ let s="";
+ [[0,.118,1],[.118,.614,2],[.614,1,0]].forEach(([a,b,i])=>s+=`<rect x="${x(a)}" y="${T0}" width="${x(b)-x(a)}" height="${H-T0-B}" fill="${SCOL[i]}" opacity=".1"/><text x="${(x(a)+x(b))/2}" y="${T0-8}" text-anchor="middle" font-size="12" font-weight="700" fill="${SCOL[i]}">${x(b)-x(a)>60?SITES[i]+" best":SITES[i]}</text>`);
+ [-30,-15,0,10].forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+5}" text-anchor="end" font-size="12" fill="var(--mute)">${fx(v,0)}</text>`);
+ [0,.5,1].forEach(v=>s+=`<text x="${x(v)}" y="${H-6}" text-anchor="${v===0?"start":v===1?"end":"middle"}" font-size="12" fill="var(--mute)">${v*100}%</text>`);
+ [[EA,0],[EB,1],[EC,2]].forEach(([f,i])=>s+=`<line x1="${x(0)}" y1="${y(f(0))}" x2="${x(1)}" y2="${y(f(1))}" stroke="${SCOL[i]}" stroke-width="3"/>`);
+ s+=`<text x="${x(1)-4}" y="${y(11)+18}" text-anchor="end" font-size="13" font-weight="700" fill="var(--sA)">E[A]</text><text x="${x(0)+4}" y="${y(6.5)-8}" font-size="13" font-weight="700" fill="var(--sB)">E[B]</text><text x="${x(.25)}" y="${y(EC(.25))-8}" font-size="13" font-weight="700" fill="var(--sC)">E[C]</text>`;
+ s+=`<line x1="${x(WX)}" x2="${x(WX)}" y1="${T0}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="4 4"/>`+[[EA,0],[EB,1],[EC,2]].map(([f,i])=>`<circle cx="${x(WX)}" cy="${y(f(WX))}" r="6" fill="${SCOL[i]}" stroke="var(--bg)" stroke-width="2"/>`).join("");
+ wsvg.setAttribute("viewBox",`0 0 ${W} ${H}`);wsvg.innerHTML=s;
+}
+new ResizeObserver(drawW).observe(wfig);
+function setW(x){WX=x;$("#wx").value=Math.round(x*100);$("#wxv").textContent=Math.abs(x-1/3)<1e-6?"1/3 ≈ 33%":(x*100).toFixed(1).replace(/\.0$/,"")+"%";
+ const v=[EA(x),EB(x),EC(x)],mx=Math.max(...v),bi=v.indexOf(mx);
+ $("#wbars").innerHTML=v.map((e,i)=>{const lo=-31,hi=12,z=(0-lo)/(hi-lo)*100,p=(e-lo)/(hi-lo)*100;return `<div class="barrow${i===bi?" best":""}"><span style="color:${SCOL[i]}">Go to ${SITES[i]}</span><div class="bartrack"><div class="zero" style="left:${z}%"></div><div class="barfill" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${SCOL[i]}"></div></div><span class="v">${fx(e)}</span></div>`}).join("");
+ $("#wout").innerHTML=Math.abs(x-1/3)<1e-6?`Against a partner who explores at random, C is the only site with a positive expected reward (1.67). That is what early training teaches both teams.`:`Best site here: <span style="color:${SCOL[bi]}">${SITES[bi]}</span> (${fx(mx)}).`;
+ drawW()}
+$("#wx").addEventListener("input",e=>setW(e.target.value/100));
+document.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>setW(+b.dataset.x)));
+setW(1/3);
+
+/* ---------- 20 seeds ---------- */
+{
+ const rows=[],agg={ind:[],sig:[]};
+ for(let s=1;s<=20;s++){const a=train("ind",3000,s),b=train("sig",3000,s);rows.push([s,a,b]);agg.ind.push(a);agg.sig.push(b)}
+ const cell=o=>`<span style="color:${o.r===11?"var(--good)":"var(--ink)"}">${SITES[o.n]}${SITES[o.s]} · ${fx(o.r,0)}</span>`;
+ $("#seedtab").innerHTML=`<tr><th>Seed</th><th>Independent</th><th>North announces</th></tr>`+rows.map(([s,a,b])=>`<tr class="click" data-s="${s}"><td class="n">${s}</td><td class="n">${cell(a)}</td><td class="n">${cell(b)}</td></tr>`).join("");
+ const sum=(arr)=>{const hit=arr.filter(o=>o.r===11).length,avg=arr.reduce((t,o)=>t+o.r,0)/arr.length;const c={};arr.forEach(o=>{const k=SITES[o.n]+SITES[o.s];c[k]=(c[k]||0)+1});return `found AA in <b>${hit}/20</b> runs, average reward ${avg.toFixed(1)} (${Object.keys(c).sort().map(k=>k+" ×"+c[k]).join(", ")})`};
+ $("#seedsum").innerHTML=`<b>Independent learners</b> ${sum(agg.ind)}.<br><b>North announces first</b> ${sum(agg.sig)}.`;
+ $("#seedtab").addEventListener("click",e=>{const tr=e.target.closest("tr[data-s]");if(!tr)return;T.seed=+tr.dataset.s;$("#seed").value=T.seed;stopT();reset();render();$("#train").scrollIntoView({behavior:"smooth"})});
+}
+scene(0,1,-30);
+}
+</script>
+</body>
+</html>
