@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>One Headset or Four</title>
+<style>
+/* VOICE everyday learning, for Java developers meeting multi-agent systems on Day 1
+   IDEA the 2 a.m. load-shedding night shift: one person on one headset, or four people passing notes
+   PICTURE a call-centre desk at night with a growing queue, then the live ladder, Lab 0 replay and decision tree
+   COLOUR white ground, ink green-black; blue = code decides, yellow = LLM decides, green = recommendation, red = cost/risk
+   TYPE Segoe UI / system sans only, Consolas for console output (works offline on Windows VMs)
+   LAYOUT how-to-read box first, then the widget; story left, widget right on a laptop; stacked on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1412);--panel:light-dark(#f2f6f3,#162019);--line:light-dark(#d3ddd6,#2c3a33);
+--ink:light-dark(#11201a,#e4ede7);--mute:light-dark(#4c5d55,#9db0a6);
+--blue:light-dark(#1b5fd0,#86b4ff);--yellow:light-dark(#a87b00,#f2c14e);--green:light-dark(#0a7a50,#4fd39a);--red:light-dark(#c42d38,#ff6f7b);--purple:light-dark(#7b3fc4,#c7a3ff);--gold:light-dark(#a87b00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0 0 .8em}
+i{font-style:normal;font-weight:600}
+button{font:inherit;cursor:pointer}
+code,pre{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+code{font-size:.9em}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.hero{position:relative;background:#121a2b;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero svg{display:block;width:100%;height:clamp(300px,38vw,420px)}
+.hero .ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(18px,3vw,40px));padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:12ch;text-shadow:0 2px 14px #0008}
+.hero p{max-width:34ch;font-size:17px;text-shadow:0 1px 8px #000a}
+@media(max-width:760px){.hero{display:flex;flex-direction:column}.hero .ttl{order:-1;position:static;padding-top:calc(env(safe-area-inset-top,0px) + 22px)}.hero svg{height:auto;aspect-ratio:1200/420}}
+nav.ch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px max(5vw,16px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.ch a{display:inline-block;color:var(--ink);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px;margin-right:4px}
+nav.ch a:hover{background:var(--panel)}
+.ch-grid{display:grid;gap:clamp(20px,3vw,44px);align-items:start}
+@media(min-width:900px){.ch-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.two{display:grid;gap:18px}
+@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.kicker{color:var(--mute);font-size:15px;margin-bottom:6px}
+.story p{max-width:64ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.read{border:1.5px solid var(--blue);border-radius:12px;padding:12px 16px;margin:0 0 14px;background:color-mix(in srgb,var(--blue) 6%,var(--bg));font-size:15px}
+.read h4{margin:0 0 6px;font-size:16px;color:var(--blue)}
+.read ul{margin:4px 0 0;padding-left:20px}
+.read li{margin:3px 0}
+.note{font-size:15px;color:var(--mute)}
+.callout{border-radius:12px;padding:12px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bg));margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.btn{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl{display:grid;gap:4px;margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+.start{display:grid;gap:14px}
+@media(min-width:900px){.start{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.start ol{margin:0;padding-left:22px}
+.start li{margin:6px 0}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px}
+/* ladder */
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.rung{border:2px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--bg);font-weight:700;font-size:15px;color:var(--ink)}
+.rung small{display:block;font-weight:500;font-size:12.5px;color:var(--mute);margin-top:2px}
+.rung.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.meter{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--yellow) 60%,var(--green));margin:4px 0 2px;position:relative}
+.meter .pin{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;transition:left .3s}
+.steps{display:grid;gap:6px;margin-top:10px}
+.stp{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:start;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:15px}
+.who{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 8px;text-align:center;align-self:start}
+.who.code{background:color-mix(in srgb,var(--blue) 18%,var(--bg));color:var(--blue)}
+.who.llm{background:color-mix(in srgb,var(--yellow) 22%,var(--bg));color:var(--yellow)}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin:10px 0 0}
+/* lab0 */
+.queues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.q{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;min-height:190px}
+.q h4{margin:0 0 6px;font-size:15px}
+.env{border-radius:8px;padding:6px 8px;margin:5px 0;font-size:13px;border:1.5px solid var(--line);background:var(--panel)}
+.env b{font-family:"Cascadia Code",Consolas,monospace;font-size:12px}
+.env.busy{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 12%,var(--bg))}
+.agentbox{font-size:13px;color:var(--mute);margin-top:6px;min-height:1.6em}
+pre.out{background:#0f1512;color:#d8e6dd;border-radius:10px;padding:12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:10px 0 0;white-space:pre;min-height:120px}
+pre.out .new{color:#ffe28a}
+.say{min-height:3em;margin:10px 0 0}
+/* model */
+.fig{position:relative;height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:inherit}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:10px 0}
+.fig1{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.fig1 .l{font-size:14px;color:var(--mute)}
+.fig1 .v{font-size:clamp(24px,3.4vw,32px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* tree */
+.tree{display:grid;gap:8px;justify-items:center;margin-top:8px}
+.tn{border:2px solid var(--line);border-radius:12px;padding:8px 14px;text-align:center;font-size:15px;background:var(--bg);max-width:340px;width:100%;opacity:.45;transition:opacity .25s}
+.tn.tq{border-color:var(--yellow);border-style:dashed}
+.tn.a{border-color:var(--green)}
+.tn.r{border-color:var(--red)}
+.tn.hit{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 20%,transparent)}
+.trow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:700px;justify-items:center}
+.tlab{font-size:13px;color:var(--mute);font-weight:700}
+.tlab.hit{color:var(--ink)}
+.cards{display:grid;gap:8px}
+.card{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);text-align:left;color:var(--ink);font-size:15px}
+.card.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.moral{background:var(--ink);color:var(--bg)}
+.moral h2{color:var(--bg)}
+.cheat{display:grid;gap:14px}
+@media(min-width:760px){.cheat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cheat div{border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:12px;padding:14px}
+@media(max-width:600px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.queues{grid-template-columns:minmax(0,1fr)}.stp{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-label="A night-shift desk: one operator with a towering pile of tickets, next to four operators with small piles">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1424"/><stop offset="1" stop-color="#25304d"/></linearGradient></defs>
+    <rect width="1200" height="420" fill="url(#sk)"/>
+    <g id="win" fill="#ffd98a"></g>
+    <rect y="330" width="1200" height="90" fill="#1a2238"/>
+    <rect y="326" width="1200" height="8" fill="#39456a"/>
+    <!-- one operator -->
+    <g transform="translate(520,0)">
+      <rect x="-70" y="290" width="160" height="40" rx="4" fill="#4a5578"/>
+      <g id="pile"></g>
+      <circle cx="10" cy="236" r="20" fill="#d9b48f"/><rect x="-14" y="256" width="48" height="38" rx="10" fill="#e07a5f"/>
+      <path d="M-12 232 Q10 206 32 232" stroke="#111" stroke-width="5" fill="none"/><circle cx="-12" cy="236" r="6" fill="#111"/><circle cx="32" cy="236" r="6" fill="#111"/>
+      <text x="10" y="378" text-anchor="middle" font-size="17" font-weight="700" fill="#ffb3a1" style="stroke:none">one headset</text>
+    </g>
+    <!-- four operators -->
+    <g id="four"></g>
+    <text x="960" y="378" text-anchor="middle" font-size="17" font-weight="700" fill="#8ff0c0" style="stroke:none">four headsets, notes between them</text>
+  </svg>
+  <div class="ttl">
+    <h1>One Headset or Four</h1>
+    <p>What makes a system multi-agent, what it buys you at 2 a.m., and what it costs.</p>
+  </div>
+</header>
+
+<nav class="ch" aria-label="Sections">
+  <a href="#start">Start here</a><a href="#ladder">The ladder</a><a href="#lab0">Lab 0 replay</a><a href="#split">One agent vs a team</a><a href="#decide">Should you split?</a><a href="#moral">Cheat sheet</a>
+</nav>
+
+<section class="band" id="start" style="padding-bottom:0"><div class="in"><div class="panel">
+  <h2 style="font-size:clamp(24px,3vw,32px)">Start here</h2>
+  <p style="max-width:78ch">At 2 a.m. load-shedding takes out forty towers and 3,000 complaints arrive in half an hour. You can give one AI assistant the whole night shift, or split the work between agents that each do one job and pass notes in an agreed format. This page shows the difference, using the same complaints as Lab 0.</p>
+  <div class="start">
+    <div><h3>Go through the page in this order</h3><ol>
+      <li><b>The ladder</b>: click each rung and see who decides the next step, your code or the LLM.</li>
+      <li><b>Lab 0 replay</b>: step through your first two agents passing notes through their inboxes.</li>
+      <li><b>One agent vs a team</b>: drag the number of complaints and watch one context fill up.</li>
+      <li><b>Should you split?</b>: run six real jobs through the decision tree.</li>
+    </ol></div>
+    <div><h3>The colours, everywhere on this page</h3><div class="key">
+      <span class="dot" style="background:var(--blue)"></span><span><b style="color:var(--blue)">Blue</b> = your code decides what happens next</span>
+      <span class="dot" style="background:var(--yellow)"></span><span><b style="color:var(--yellow)">Yellow</b> = the LLM decides, or a question you must answer</span>
+      <span class="dot" style="background:var(--green)"></span><span><b style="color:var(--green)">Green</b> = the recommendation, or the team of agents</span>
+      <span class="dot" style="background:var(--red)"></span><span><b style="color:var(--red)">Red</b> = the cost or the risk</span>
+    </div></div>
+  </div>
+</div></div></section>
+
+<!-- LADDER -->
+<section class="band" id="ladder"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Four things that get called "AI"</div>
+    <h2>The ladder</h2>
+    <p>A <b>chatbot</b> answers one message. A <b>workflow</b> is a fixed recipe that calls an LLM at set steps: your code picks the path. An <b>agent</b> is given a goal and tools, and the LLM picks the next step itself. A <b>multi-agent system</b> is several agents, each with its own job and instructions, passing work to each other.</p>
+    <p>Each rung gives the LLM more control. It can handle messier jobs, and it gets harder to predict and test.</p>
+    <h3 style="margin-top:16px">What makes an agent an agent</h3>
+    <p><b>Autonomy</b> (it acts without approval at each step), <b>reactivity</b> (it responds to new events), <b>proactivity</b> (it works towards a goal until it's done) and <b>social ability</b> (it talks to other agents). Lab 0's agents show all four in miniature.</p>
+  </div>
+  <div class="panel">
+    <div class="read"><h4>How to read this</h4><ul><li>Click a rung. Every rung handles the same complaint: <i>"No signal in Soweto since 2am, my whole street is down. Tower 112 maybe?"</i></li><li>The coloured bar shows how much control the LLM has, from <span style="color:var(--blue);font-weight:700">code decides</span> on the left to <span style="color:var(--green);font-weight:700">agents decide together</span> on the right.</li><li>Each step below is tagged with who chose it: <span class="who code">code</span> or <span class="who llm">LLM</span>.</li></ul></div>
+    <div class="ladder" id="rungs"></div>
+    <div class="meter"><div class="pin" id="pin"></div></div>
+    <div class="note" style="display:flex;justify-content:space-between"><span>code decides</span><span>LLM decides</span></div>
+    <div class="steps" id="lsteps"></div>
+    <div class="kv" id="lkv"></div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- LAB 0 -->
+<section class="band" id="lab0"><div class="in">
+  <div class="ch-grid" style="margin-bottom:14px">
+    <div class="story">
+      <div class="kicker">Your first two agents</div>
+      <h2>Lab 0 replay</h2>
+      <p>The <b>triage</b> agent reads each complaint and writes a structured note: category, severity, tower and a one-line summary. It sends the note as an <code>inform</code> message to the <b>responder</b> agent, which writes the customer SMS. Each agent has its own inbox, an <code>asyncio.Queue</code>, and they run at the same time.</p>
+      <p class="note">This replays <code>python lab0_first_two_agents\solution\two_agents.py</code> in offline mode (<code>MAS_MOCK=1</code>), line for line, including the order the lines appear in.</p>
+    </div>
+    <div class="read" style="margin:0"><h4>How to read the replay</h4><ul><li>The two boxes are the agents' <b>inboxes</b>. Each envelope is one <code>AgentMessage</code>: its performative, sender, receiver and content. A yellow envelope is the one being worked on right now.</li><li>The dark box is the terminal, in the lab's format: <code>[performative] sender -&gt; receiver content</code>. The newest line is yellow.</li><li>Watch the order: triage sends note 2 <b>before</b> the first SMS appears. Both agents are busy at the same time, like two people on a shift.</li></ul></div>
+  </div>
+  <div class="panel">
+    <div class="btns" style="margin-bottom:10px"><button class="btn" id="zReset">Reset</button><button class="btn pri" id="zNext">Next step ▶</button><button class="btn" id="zPlay">Play to the end</button></div>
+    <div class="queues">
+      <div class="q"><h4 style="color:var(--blue)">triage inbox</h4><div id="qT"></div><div class="agentbox" id="aT"></div></div>
+      <div class="q"><h4 style="color:var(--green)">responder inbox</h4><div id="qR"></div><div class="agentbox" id="aR"></div></div>
+    </div>
+    <p class="say" id="zSay"></p>
+    <pre class="out" id="zOut"></pre>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- SPLIT -->
+<section class="band" id="split"><div class="in">
+  <div class="ch-grid" style="margin-bottom:14px">
+    <div class="story">
+      <div class="kicker">Why one big agent struggles</div>
+      <h2>One agent vs a team</h2>
+      <p>Every complaint needs four steps: triage, a tower check, dispatch and a customer SMS. One agent does all of them in one conversation, so every step it reads everything that came before. Four specialists each keep a short prompt and only their own history, and they can work at the same time.</p>
+      <div class="callout"><b>What this model leaves out:</b> coordination costs tokens. Handoff notes, a supervisor and repeated context add up. Anthropic reports that its multi-agent research system used about 15× more tokens than a chat. Splitting buys focus and speed. It doesn't make the bill smaller.</div>
+    </div>
+    <div class="read" style="margin:0"><h4>How to read the chart</h4><ul><li>Along the bottom: each step of the night, in order. Up the side: how many tokens the model must read for that step, the <b>context</b>.</li><li><b style="color:var(--red)">Red</b>: the one agent. Its line climbs with every step, because everything lands in the same conversation.</li><li><b style="color:var(--green)">Green</b>: the busiest of the four specialists. Its line stays low, because it only sees its own work.</li><li>The numbers are an illustrative model, with the assumptions listed under the chart. Change the sliders and the boxes recalculate.</li></ul></div>
+  </div>
+  <div class="panel">
+    <div class="two" style="gap:4px 18px">
+      <div class="ctl"><label for="sN"><span>Complaints tonight</span><b id="sNv"></b></label><input type="range" id="sN" min="1" max="60" value="20"></div>
+      <div class="ctl"><label for="sT"><span>Seconds per LLM call</span><b id="sTv"></b></label><input type="range" id="sT" min="1" max="10" value="2"></div>
+    </div>
+    <div class="fig" id="sfig"><svg id="ssvg" role="img" aria-label="Context per step for one agent and for a specialist"></svg></div>
+    <div class="figs" id="sFigs"></div>
+    <p class="note" id="sNote"></p>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- DECIDE -->
+<section class="band" id="decide"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">When is it worth it?</div>
+    <h2>Should you split?</h2>
+    <p>Use several agents when the work splits into parts that are independent, need different skills, or would overflow one context. Stay with one agent or a plain workflow when the job is small, strictly sequential, or cheap to get wrong. Most problems stop at the first green box.</p>
+    <div class="cards" id="jobs"></div>
+  </div>
+  <div class="panel">
+    <div class="read"><h4>How to read the tree</h4><ul><li>Start at the top. <span style="color:var(--yellow);font-weight:700">Dashed yellow boxes</span> are questions and <span style="color:var(--green);font-weight:700">green boxes</span> are answers. The red box is the price of the last answer.</li><li>Pick a job on the left. The path it takes lights up and the reason appears below.</li></ul></div>
+    <div class="tree" id="tree"></div>
+    <p class="callout" id="tWhy"></p>
+  </div>
+</div></section>
+
+<section class="band moral" id="moral"><div class="in">
+  <h2>What to take into Lab 0</h2>
+  <div class="cheat" style="margin-top:18px">
+    <div><h3>The ladder</h3><p>Chatbot, workflow (code picks the steps), agent (the LLM picks the steps), multi-agent system (agents share the work). Climb only as far as the job needs.</p></div>
+    <div><h3>Why split</h3><p>Focused prompts, small contexts and parallel work. Agents pass structured notes, like Lab 0's <code>inform</code> with a <code>Triage</code> object.</p></div>
+    <div><h3>What it costs</h3><p>More calls, more tokens, harder debugging. Anthropic measured about 15× the tokens of a chat. Pay it when the work really is separate.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* hero */
+{let s=5;const r=()=>(s=s*16807%2147483647)/2147483647;
+ let w="";for(let i=0;i<60;i++)w+=`<rect x="${(r()*1200)|0}" y="${(20+r()*200)|0}" width="6" height="8" opacity="${(r()*.4+.1).toFixed(2)}"/>`;$("#win").innerHTML=w;
+ let p="";for(let i=0;i<14;i++)p+=`<rect x="${-58+(i%2)*4}" y="${282-i*9}" width="54" height="8" rx="1" fill="${i%3?"#f1eadb":"#ffd166"}" transform="rotate(${(r()*6-3).toFixed(1)} -30 ${282-i*9})"/>`;$("#pile").innerHTML=p;
+ const cols=["#86b4ff","#f2c14e","#4fd39a","#c7a3ff"],names=["triage","network","dispatch","comms"];let f="";
+ [780,900,1020,1140].forEach((x,i)=>{f+=`<g transform="translate(${x-40},0)"><rect x="-44" y="296" width="88" height="34" rx="4" fill="#4a5578"/><rect x="-36" y="286" width="30" height="8" fill="#f1eadb"/><circle cx="12" cy="250" r="16" fill="#d9b48f"/><rect x="-6" y="266" width="36" height="30" rx="8" fill="${cols[i]}"/><path d="M-4 247 Q12 226 28 247" stroke="#111" stroke-width="4" fill="none"/><text x="12" y="350" text-anchor="middle" font-size="13" fill="${cols[i]}" style="stroke:none" font-weight="700">${names[i]}</text></g>`});
+ f+=`<path d="M770 270 C800 240, 830 240, 860 270" stroke="#fff" stroke-dasharray="4 5" fill="none" opacity=".6"/><path d="M890 270 C920 240, 950 240, 980 270" stroke="#fff" stroke-dasharray="4 5" fill="none" opacity=".6"/><path d="M1010 270 C1040 240, 1070 240, 1100 270" stroke="#fff" stroke-dasharray="4 5" fill="none" opacity=".6"/>`;
+ $("#four").innerHTML=f;}
+
+/* ladder */
+const RUNGS=[
+ {n:"Chatbot",s:"answers one message",x:6,steps:[["llm","Reads the complaint and writes a sympathetic reply."],["code","Shows the reply. Nothing else happens: no ticket, no tower check."]],calls:"1",dec:"Nobody chooses a next step: there isn't one.",fit:"Fine for FAQs. Useless at 2 a.m., because nothing gets fixed."},
+ {n:"Workflow",s:"code picks the steps",x:32,steps:[["code","Step 1: call the LLM to classify the complaint into category, severity and tower."],["code","Step 2: if it's an outage, look up tower 112 in the monitoring system."],["code","Step 3: call the LLM to write the SMS. Save the ticket."]],calls:"2",dec:"Your code. The path is written in advance; the LLM fills in blanks.",fit:"Predictable, cheap and easy to test. Most production AI features are this, and that's usually right."},
+ {n:"Agent",s:"LLM picks the steps",x:62,steps:[["llm","Goal: resolve this complaint. Tools: tower lookup, ticket, SMS. It decides to look up tower 112 first."],["llm","Sees the battery is at 0% and decides a P1 ticket is needed."],["llm","Writes the SMS, then decides it is finished."]],calls:"3 or more",dec:"The LLM, call by call. Your code runs the tools it asks for.",fit:"Handles messy cases your code didn't foresee. Harder to predict, so you test with fixed inputs and cap the turns."},
+ {n:"Multi-agent",s:"agents share the work",x:92,steps:[["llm","Triage agent classifies it and sends a note to the others."],["llm","Network agent checks tower 112 while the comms agent drafts the SMS at the same time."],["llm","Dispatch agent picks a technician from the network agent's note."]],calls:"4 or more",dec:"Each agent decides its own part. They agree through messages.",fit:"Worth it when the work splits into separate skills that can run in parallel. Costs the most tokens and is the hardest to debug."}
+];
+let RI=2;
+function ladder(){
+ $("#rungs").innerHTML=RUNGS.map((r,i)=>`<button class="rung${i===RI?" on":""}" data-r="${i}">${r.n}<small>${r.s}</small></button>`).join("");
+ const r=RUNGS[RI];$("#pin").style.left=r.x+"%";
+ $("#lsteps").innerHTML=r.steps.map(([w,t])=>`<div class="stp"><span class="who ${w}">${w==="code"?"code":"LLM"}</span><span>${t}</span></div>`).join("");
+ $("#lkv").innerHTML=`<span><b>Who picks the next step:</b> ${r.dec}</span><span><b>LLM calls:</b> ${r.calls}</span><span><b>When it fits:</b> ${r.fit}</span>`;
+}
+$("#rungs").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;RI=+b.dataset.r;ladder()});ladder();
+
+/* lab 0 replay (exact offline output of solution/two_agents.py) */
+const C=["No signal in Soweto since 2am, my whole street is down. Tower 112 maybe?","You charged me R99 twice for the same data bundle this morning!!","Calls keep dropping on the N1 near Midrand, very weak coverage.","Load-shedding again and now no network at all in Lenasia. Tower 87?"];
+function tri(t){t=t.toLowerCase();let c="other",s="low";if(/charged|bill|bundle/.test(t))[c,s]=["billing","medium"];else if(/weak|dropping|coverage/.test(t))[c,s]=["coverage","medium"];else if(/no signal|no network|down/.test(t))[c,s]=["outage","high"];const m=/tower (\d+)/.exec(t);return {category:c,severity:s,tower_id:m?m[1]:null,summary:`Customer reports a problem of type ${c}.`}}
+const pyrepr=o=>"{"+Object.entries(o).map(([k,v])=>`'${k}': ${v===null?"None":`'${v}'`}`).join(", ")+"}";
+const line=(perf,snd,rcv,content)=>{let b=pyrepr(content);if(b.length>90)b=b.slice(0,87)+"...";return `[${perf.padEnd(15)}] ${snd.padStart(10)} -> ${rcv.padEnd(10)} ${b}`};
+const SMS={outage:"Sorry, a tower near you is offline due to load-shedding. Technicians are working on it.",billing:"Sorry about the double charge. We are checking your account and will refund any error within 48 hours.",coverage:"Thanks for letting us know. We are looking into the coverage in your area."};
+const notes=C.map(tri);
+// event list reproducing the real interleaving
+const EV=[{k:"load",say:"main() puts the four complaints into the triage inbox as <code>request</code> messages, then a <code>stop</code> message. Both agents start."}];
+const order=[["T",0],["T",1],["R",0],["T",2],["R",1],["T",3],["R",2],["R",3]];
+order.forEach(([a,i])=>{if(a==="T")EV.push({k:"T",i,say:`Triage takes complaint ${i+1} from its inbox, calls the LLM with the <code>Triage</code> schema, and sends the note to the responder as an <code>inform</code>.`});else EV.push({k:"R",i,say:`The responder takes note ${i+1}, calls the LLM with the <code>Reply</code> schema, and prints the SMS. Meanwhile triage is already on the next complaint.`})});
+EV.push({k:"stop",say:"Triage reads the <code>stop</code> message, passes it on and exits. The responder reads it and exits too."});
+EV.push({k:"done",say:"8 LLM calls in total: 4 by triage and 4 by the responder. Two agents, two prompts, one structured note format between them."});
+let ZI=0,zt=null;
+function zrender(){
+ const done=EV.slice(0,ZI);let tq=[],rq=[],out=[],busyT="",busyR="";
+ if(ZI>0){tq=C.map((c,i)=>({i,t:c}));tq.push({stop:1})}
+ let lastLines=0;
+ done.forEach((e,idx)=>{const isLast=idx===done.length-1;
+  if(e.k==="T"){tq=tq.filter(x=>x.i!==e.i);rq.push({i:e.i});out.push(line("inform","triage","responder",notes[e.i]));if(isLast){busyT=`working: LLM call for complaint ${e.i+1}`;lastLines=1}}
+  if(e.k==="R"){rq=rq.filter(x=>x.i!==e.i);out.push(`   SMS to customer: ${SMS[notes[e.i].category]}`,"");if(isLast){busyR=`working: writing SMS ${e.i+1}`;lastLines=2}}
+  if(e.k==="stop"){tq=[];rq=[]}
+  if(e.k==="done"){out.push("Done. 8 LLM calls, 538 in / 320 out tokens, ~$0.00021");if(isLast)lastLines=1}
+ });
+ const envT=x=>x.stop?`<div class="env"><b>[inform] system → triage</b><br>{'stop': True}</div>`:`<div class="env"><b>[request] customer → triage</b><br>${esc(x.t)}</div>`;
+ $("#qT").innerHTML=tq.map(envT).join("")||`<p class="note">Empty.</p>`;
+ $("#qR").innerHTML=rq.map(x=>`<div class="env"><b>[inform] triage → responder</b><br>${esc(notes[x.i].category)}, ${esc(notes[x.i].severity)}, tower ${notes[x.i].tower_id??"None"}</div>`).join("")||`<p class="note">Empty.</p>`;
+ $("#aT").textContent=busyT;$("#aR").textContent=busyR;
+ const n=out.length;$("#zOut").innerHTML=["$ python lab0_first_two_agents\\solution\\two_agents.py"].concat(out.map((l,k)=>lastLines&&k>=n-lastLines?`<span class="new">${esc(l)}</span>`:esc(l))).join("\n");
+ $("#zSay").innerHTML=ZI?EV[ZI-1].say:"Press <b>Next step</b> to start the run.";
+ $("#zNext").disabled=ZI>=EV.length;
+}
+$("#zNext").addEventListener("click",()=>{if(ZI<EV.length){ZI++;zrender()}});
+$("#zReset").addEventListener("click",()=>{clearInterval(zt);zt=null;ZI=0;zrender()});
+$("#zPlay").addEventListener("click",()=>{if(zt)return;zt=setInterval(()=>{if(ZI>=EV.length){clearInterval(zt);zt=null;return}ZI++;zrender()},900)});
+zrender();
+
+/* one agent vs a team (illustrative) */
+const BIG=1200,SMALL=300,PER=150,NOTE=60;
+const sfig=$("#sfig"),ssvg=$("#ssvg");
+function model(){const N=+$("#sN").value,T=+$("#sT").value;const steps=4*N;
+ const single=Array.from({length:steps},(_,s)=>BIG+PER*s);
+ const spec=Array.from({length:steps},(_,s)=>SMALL+(PER+NOTE)*Math.floor(s/4));
+ return {N,T,steps,single,spec,tSingle:steps*T,tTeam:(N+3)*T}}
+function drawS(){
+ const W=sfig.clientWidth,H=sfig.clientHeight;if(!W)return;const m=model();
+ const L=56,R=16,T0=16,B=30,mx=Math.max(...m.single)*1.08,x=s=>L+s/Math.max(1,m.steps-1)*(W-L-R),y=v=>T0+(1-v/mx)*(H-T0-B);
+ let s="";const ticks=[0,mx/2,mx].map(v=>Math.round(v/500)*500);
+ ticks.forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+5}" text-anchor="end" font-size="12" fill="var(--mute)">${v.toLocaleString("en")}</text>`);
+ s+=`<text x="${L}" y="${H-8}" font-size="12" fill="var(--mute)">step 1</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="12" fill="var(--mute)">step ${m.steps}</text>`;
+ const pl=a=>a.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+ s+=`<polyline points="${pl(m.single)}" fill="none" stroke="var(--red)" stroke-width="3"/><polyline points="${pl(m.spec)}" fill="none" stroke="var(--green)" stroke-width="3"/>`;
+ s+=`<text x="${W-R}" y="${y(m.single[m.steps-1])-8}" text-anchor="end" font-size="13" font-weight="700" fill="var(--red)">one agent</text><text x="${W-R}" y="${y(m.spec[m.steps-1])-8}" text-anchor="end" font-size="13" font-weight="700" fill="var(--green)">one specialist</text>`;
+ ssvg.setAttribute("viewBox",`0 0 ${W} ${H}`);ssvg.innerHTML=s;
+}
+function split(){const m=model();$("#sNv").textContent=m.N;$("#sTv").textContent=m.T+" s";
+ $("#sFigs").innerHTML=[["Biggest context, one agent",m.single[m.steps-1].toLocaleString("en")+" tokens","var(--red)"],["Biggest context, one specialist",m.spec[m.steps-1].toLocaleString("en")+" tokens","var(--green)"],["Time, one agent in a line",fmtT(m.tSingle),"var(--red)"],["Time, four agents side by side",fmtT(m.tTeam),"var(--green)"]].map(([l,v,c])=>`<div class="fig1"><div class="l">${l}</div><div class="v" style="color:${c}">${v}</div></div>`).join("");
+ $("#sNote").innerHTML=`Model: ${m.N} complaints × 4 steps = ${m.steps} LLM calls either way. One agent: a ${BIG}-token prompt for all four jobs, plus ${PER} tokens per earlier step, so step s reads ${BIG} + ${PER}·s. Specialist: a ${SMALL}-token focused prompt, plus ${PER} tokens of its own work and a ${NOTE}-token note per earlier complaint. Time: one agent makes ${m.steps} calls in a row (${m.steps} × ${m.T} s). Four agents pass complaints along like a production line, so they finish after about (N + 3) × ${m.T} s.`;
+ drawS()}
+const fmtT=s=>s<60?s+" s":Math.floor(s/60)+" min "+(s%60?s%60+" s":"");
+["#sN","#sT"].forEach(s=>$(s).addEventListener("input",split));new ResizeObserver(drawS).observe(sfig);split();
+
+/* decision tree */
+const JOBS=[
+ ["Summarise each new support ticket and attach the summary",["yes"],"WF","Every step is fixed: read the ticket, call the LLM once, save the summary. Agents would add cost and unpredictability for nothing."],
+ ["Handle the 2 a.m. outage: triage, tower checks, dispatch, customer SMS",["no","yes"],"MAS","Four different skills, and tower checks can run while SMS drafts are written. This is the night shift from the story, and the system you build on Day 1."],
+ ["Answer one customer's billing question using account-lookup tools",["no","no"],"SA","The agent needs to choose which lookups to make, so code can't script it. But it's one job with one skill set, so one agent is enough."],
+ ["Route fault tickets to the power, radio or fibre specialist",["no","yes"],"MAS","Each specialist judges whether the ticket is theirs, with its own knowledge. That's Lab 1's Contract Net."],
+ ["Send the monthly coverage report: query, chart, email",["yes"],"WF","Same three steps every month. Write them in code and call the LLM only to write the commentary."],
+ ["Plan network capacity: traffic forecast, site costs, regulations",["no","yes"],"MAS","Three independent analyses with different tools and data, which can run in parallel and be combined at the end."]
+];
+let JI=1;
+function tree(){
+ const [t,ans,res,why]=JOBS[JI];
+ const h=(id,cls,txt)=>`<div class="tn ${cls}${path.includes(id)?" hit":""}">${txt}</div>`;
+ var path=["q1"];if(ans[0]==="yes")path.push("y1","WF");else{path.push("n1","q2");path.push(ans[1]==="yes"?"y2":"n2");path.push(res);if(res==="MAS")path.push("RISK")}
+ const lab=(id,txt)=>`<span class="tlab${path.includes(id)?" hit":""}">${txt}</span>`;
+ $("#tree").innerHTML=h("q1","tq","Can code decide every step?")+`<div class="trow">${lab("y1","yes ↓")}${lab("n1","no ↓")}</div><div class="trow">${h("WF","a","Use a workflow")}${h("q2","tq","Does the work split into separate jobs?")}</div><div class="trow"><span></span><span style="display:flex;gap:30px">${lab("n2","no ↙")}${lab("y2","yes ↘")}</span></div><div class="trow">${h("SA","a","Use one agent")}${h("MAS","a","Use several agents")}</div><div class="trow"><span></span>${h("RISK","r","Budget more tokens and more testing")}</div>`;
+ $("#tWhy").innerHTML=`<b>${esc(t)}</b>: ${why}`;
+ $("#jobs").innerHTML=JOBS.map((j,i)=>`<button class="card${i===JI?" on":""}" data-j="${i}">${esc(j[0])}</button>`).join("");
+}
+$("#jobs").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(!b)return;JI=+b.dataset.j;tree()});tree();
+}
+</script>
+</body>
+</html>

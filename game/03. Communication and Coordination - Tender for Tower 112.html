@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Tender for Tower 112</title>
+<style>
+/* VOICE everyday learning, for Java developers meeting agent communication on Day 1
+   IDEA a fault ticket put out to tender at 2 a.m., and what happens when one technician's phone is dead
+   PICTURE a sequence diagram on a time axis with a red deadline line, plus the lab's own terminal lines
+   COLOUR white ground, ink green-black; blue = announcement (cfp), yellow = bidding, green = award/result, red = deadline/missed/mistake, purple = tools
+   TYPE Segoe UI / system sans only, Consolas for console output (works offline on Windows VMs)
+   LAYOUT how-to-read box first, then the widget; story left, widget right on a laptop; stacked on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1412);--panel:light-dark(#f2f6f3,#162019);--line:light-dark(#d3ddd6,#2c3a33);
+--ink:light-dark(#11201a,#e4ede7);--mute:light-dark(#4c5d55,#9db0a6);
+--blue:light-dark(#1b5fd0,#86b4ff);--yellow:light-dark(#a87b00,#f2c14e);--green:light-dark(#0a7a50,#4fd39a);--red:light-dark(#c42d38,#ff6f7b);--purple:light-dark(#7b3fc4,#c7a3ff);--gold:light-dark(#a87b00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0 0 .8em}
+button,select{font:inherit;cursor:pointer}
+code,pre{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+code{font-size:.9em}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.hero{position:relative;background:#121a2b;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero svg{display:block;width:100%;height:clamp(300px,36vw,400px)}
+.hero .ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(18px,3vw,40px));padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:12ch;text-shadow:0 2px 14px #0008}
+.hero p{max-width:34ch;font-size:17px;text-shadow:0 1px 8px #000a}
+@media(max-width:760px){.hero{display:flex;flex-direction:column}.hero .ttl{order:-1;position:static;padding-top:calc(env(safe-area-inset-top,0px) + 22px)}.hero svg{height:auto;aspect-ratio:1200/400}}
+nav.ch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px max(5vw,16px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.ch a{display:inline-block;color:var(--ink);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px;margin-right:4px}
+nav.ch a:hover{background:var(--panel)}
+.ch-grid{display:grid;gap:clamp(20px,3vw,44px);align-items:start}
+@media(min-width:900px){.ch-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.kicker{color:var(--mute);font-size:15px;margin-bottom:6px}
+.story p{max-width:64ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.read{border:1.5px solid var(--blue);border-radius:12px;padding:12px 16px;margin:0 0 14px;background:color-mix(in srgb,var(--blue) 6%,var(--bg));font-size:15px}
+.read h4{margin:0 0 6px;font-size:16px;color:var(--blue)}
+.read ul{margin:4px 0 0;padding-left:20px}
+.read li{margin:3px 0}
+.note{font-size:15px;color:var(--mute)}
+.callout{border-radius:12px;padding:12px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bg));margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.btn{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btns.sm .btn{min-height:40px;padding:6px 11px;font-size:14px}
+.tog{display:flex;align-items:flex-start;gap:10px;font-size:15px;margin:8px 0;cursor:pointer}
+.tog input{width:20px;height:20px;margin-top:2px;accent-color:var(--ink);flex:none}
+.ctl{display:grid;gap:4px;margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+.start{display:grid;gap:14px}
+@media(min-width:900px){.start{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.start ol{margin:0;padding-left:22px}
+.start li{margin:6px 0}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;margin-left:4px;vertical-align:1px}
+.tag.real{background:color-mix(in srgb,var(--green) 16%,var(--bg));color:var(--green)}
+.tag.ill{background:color-mix(in srgb,var(--gold) 20%,var(--bg));color:var(--gold)}
+pre.out{background:#0f1512;color:#d8e6dd;border-radius:10px;padding:12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:10px 0 0;white-space:pre}
+pre.out .bad{color:#ff8f98}
+pre.out .win{color:#8ff0c0}
+pre.out .dim{color:#8aa197}
+.say{margin:10px 0 0}
+/* performatives */
+.envl{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:12px 14px;margin-top:12px}
+.envl .hd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin-bottom:6px}
+.envl .pf{font-family:"Cascadia Code",Consolas,monospace;font-weight:700;padding:1px 8px;border-radius:6px;background:color-mix(in srgb,var(--yellow) 20%,var(--bg));color:var(--yellow)}
+.envl .ct{font-size:18px;font-weight:600}
+.react{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin-top:12px;font-size:15px}
+.react b{color:var(--mute);font-weight:600}
+/* blackboard */
+.bbgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.ag{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 10px;min-height:118px}
+.ag h4{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;gap:6px}
+.ag h4 span{color:var(--mute);font-weight:600}
+.ag.bad{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.nt{font-size:12.5px;border-radius:6px;padding:3px 6px;margin:3px 0;background:var(--panel);border-left:3px solid var(--blue)}
+.nt.wrong{border-left-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.nt.new{outline:2px solid var(--yellow)}
+.board1{grid-column:1/-1;border:1.5px dashed var(--mute);border-radius:12px;padding:8px 10px;background:var(--bg);min-height:80px}
+.board1 h4{margin:0 0 4px;font-size:14px}
+.bars{display:grid;gap:6px;margin-top:12px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:14px}
+.bar .tr{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
+.bar .fl{position:absolute;inset:0 auto 0 0;border-radius:7px;transition:width .3s}
+.bar .n{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
+/* mcp/a2a */
+.qz{display:grid;gap:10px}
+.qcard{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.qcard p{margin:0 0 8px}
+.qcard .fb{font-size:15px;margin-top:8px;display:none}
+.qcard.done .fb{display:block}
+.btn.ok{border-color:var(--green);color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green);font-weight:700}
+.btn.no{border-color:var(--red);color:var(--red)}
+.mini{display:block;width:100%;height:auto;margin:6px 0 12px}
+.mini text{font-family:inherit}
+/* contract net */
+.cfg{display:grid;gap:10px}
+@media(min-width:620px){.cfg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cfg .lbl{font-size:14px;color:var(--mute);margin-bottom:4px}
+.seq{background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-top:12px;position:relative}
+.seq svg{display:block;width:100%;height:auto}
+.seq svg text{font-family:inherit}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin:12px 0 0}
+.fig1{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.fig1 .l{font-size:14px;color:var(--mute)}
+.fig1 .v{overflow-wrap:anywhere;font-size:clamp(18px,2.3vw,24px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+table.sc{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed;margin-top:12px;font-variant-numeric:tabular-nums}
+table.sc th,table.sc td{padding:6px 4px;overflow-wrap:anywhere;border-bottom:1px solid var(--line);text-align:right}
+table.sc th:first-child,table.sc td:first-child{text-align:left}
+table.sc th{color:var(--mute);font-weight:600}
+table.sc tr.win td{font-weight:800;color:var(--green)}
+.moral{background:var(--ink);color:var(--bg)}
+.moral h2{color:var(--bg)}
+.cheat{display:grid;gap:14px}
+@media(min-width:760px){.cheat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cheat div{border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:12px;padding:14px}
+@media(max-width:560px){.bbgrid{grid-template-columns:minmax(0,1fr)}table.sc{font-size:13px}table.sc th:first-child,table.sc td:first-child{width:34%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-label="A dark tower on a hill with three technicians' phones below: two light up with offers, one stays dark">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1424"/><stop offset="1" stop-color="#25304d"/></linearGradient></defs>
+    <rect width="1200" height="400" fill="url(#sk)"/>
+    <g id="stars" fill="#fff"></g>
+    <path d="M520 400 Q760 250 1000 400Z" fill="#1a2238"/>
+    <g id="tower" stroke="#6b7899" stroke-width="4" fill="none"><path d="M760 300 L740 400 M760 300 L780 400 M748 350 L772 350 M744 375 L776 375 M760 300 L760 285"/><circle cx="760" cy="280" r="6" fill="#39456a" stroke="none"/></g>
+    <text x="760" y="262" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8f98" font-family="Segoe UI,system-ui,sans-serif">Tower 112: no power</text>
+    <g id="phones" font-family="Segoe UI,system-ui,sans-serif"></g>
+  </svg>
+  <div class="ttl">
+    <h1>Tender for Tower 112</h1>
+    <p>How agents say what they mean, share what they know, and hand out work by asking for bids.</p>
+  </div>
+</header>
+
+<nav class="ch" aria-label="Sections">
+  <a href="#start">Start here</a><a href="#intent">Same words, different intent</a><a href="#share">Messages or a blackboard</a><a href="#plugs">MCP or A2A</a><a href="#cnet">Contract Net</a><a href="#moral">Cheat sheet</a>
+</nav>
+
+<section class="band" id="start" style="padding-bottom:0"><div class="in"><div class="panel">
+  <h2 style="font-size:clamp(24px,3vw,32px)">Start here</h2>
+  <p style="max-width:80ch">Agents only work as a team if every message is clear about what it wants. This page starts with that small idea, the <b>performative</b>, and builds up to Lab 1: a manager agent puts the Tower 112 job out to tender, three technician agents bid, and you get to switch off one technician's phone.</p>
+  <div class="start">
+    <div>
+      <h3>Go through the page in this order</h3>
+      <ol>
+        <li><b>Same words, different intent</b>: send "Tower 112 is down" with different performatives.</li>
+        <li><b>Messages or a blackboard</b>: step through six notes both ways, then plant one wrong note.</li>
+        <li><b>MCP or A2A</b>: sort six connections.</li>
+        <li><b>Contract Net</b>: run Lab 1, make a technician go silent and move the deadline.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>The colours, everywhere on this page</h3>
+      <div class="key">
+        <span class="dot" style="background:var(--blue)"></span><span><b style="color:var(--blue)">Blue</b> = the announcement (<code>cfp</code>) or a note being passed</span>
+        <span class="dot" style="background:var(--yellow)"></span><span><b style="color:var(--yellow)">Yellow</b> = bidding (<code>propose</code>, <code>refuse</code>)</span>
+        <span class="dot" style="background:var(--green)"></span><span><b style="color:var(--green)">Green</b> = the award and the result</span>
+        <span class="dot" style="background:var(--red)"></span><span><b style="color:var(--red)">Red</b> = the deadline, a missed reply, or a mistake</span>
+      </div>
+      <p class="note" style="margin-top:10px">Numbers tagged <span class="tag real">from the lab</span> come from running Lab 1's solution in offline mode. Numbers tagged <span class="tag ill">illustrative</span> are a model, and the page says so.</p>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- INTENT -->
+<section class="band" id="intent"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">The performative</div>
+    <h2>Same words, different intent</h2>
+    <p>Triage sends dispatch "Tower 112 is down". Should dispatch send a technician, note it and carry on, or offer to take the job? The words alone don't say.</p>
+    <p>FIPA-ACL, the standard JADE implemented, put the intent in its own field: the <b>performative</b>. The receiver reads it first and knows what kind of answer is expected before it reads a word of content. The labs use eight of them, defined in <code>common\messages.py</code>.</p>
+    <p class="note">The content stays a dictionary built from a pydantic object, as in Lab 0. The performative carries the intent, and the schema carries the shape.</p>
+  </div>
+  <div>
+    <div class="read"><h4>How to read this</h4><ul>
+      <li>The white card is one <code>AgentMessage</code>. The yellow label is its performative, and the big text is its content, which never changes.</li>
+      <li>Pick a performative. The rows underneath say what the receiver does and what it must send back.</li>
+      <li>The dark line is how the lab prints that message.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="btns sm" id="pfs"></div>
+      <div class="envl"><div class="hd"><span class="pf" id="pfName"></span><span id="pfFrom"></span></div><div class="ct">"Tower 112 is down"</div></div>
+      <div class="react" id="pfReact"></div>
+      <pre class="out" id="pfOut"></pre>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- SHARE -->
+<section class="band" id="share"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">How agents know what the others did</div>
+    <h2>Messages or a blackboard</h2>
+    <p><b>Message passing:</b> each agent has its own inbox and only reads what was sent to it. Contexts stay small and private, but an agent only knows what somebody chose to tell it. Labs 0 and 1 work this way.</p>
+    <p><b>Shared context, or a blackboard:</b> every agent reads and writes one shared state, like a whiteboard in an operations room. Coordination is easier because everyone sees everything. But the board grows with every note, and one agent's mistake is in front of everyone. LangGraph works this way, and Lab 2 uses it.</p>
+    <div class="callout"><b>Plant a wrong note.</b> Tick the box and network blames a fibre cut, although the incident says fibre ring JHB-S2 is healthy. Count how many agents read the mistake in each design.</div>
+  </div>
+  <div>
+    <div class="read"><h4>How to read this</h4><ul>
+      <li>Four agents, six notes, sent in order. Each note says who sent it and who it's for.</li>
+      <li><b>Message passing</b> shows four agent boxes, each holding only the notes in its own inbox. <b>Blackboard</b> shows one shared board that every agent reads.</li>
+      <li>The bars underneath count the notes each agent has to read. A red box or bar means that agent has read the wrong note.</li>
+      <li>The notes are a made-up example to show the idea <span class="tag ill">illustrative</span>.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="btns"><button class="btn on" id="mMP">Message passing</button><button class="btn" id="mBB">Blackboard</button></div>
+      <label class="tog"><input type="checkbox" id="wrong"><span>Network's note is wrong: "fibre cut on ring JHB-S2"</span></label>
+      <div class="btns"><button class="btn" id="bReset">Reset</button><button class="btn pri" id="bNext">Send next note ▶</button><button class="btn" id="bAll">Send all six</button></div>
+      <div class="bbgrid" id="bb"></div>
+      <div class="bars" id="bbars"></div>
+      <p class="say" id="bSay"></p>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- PLUGS -->
+<section class="band" id="plugs"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Two open protocols</div>
+    <h2>MCP or A2A</h2>
+    <p><b>MCP</b>, the Model Context Protocol, connects an agent to <b>tools and data</b>. Its docs compare it to a USB-C port for AI applications. An MCP server might offer "read tower alarms" or "create a fault ticket", and any MCP-capable agent can use it.</p>
+    <p><b>A2A</b>, the Agent2Agent protocol, connects an agent to <b>other agents</b>. It's maintained under the Linux Foundation. Each A2A agent publishes an agent card saying what it can do, and other agents send it tasks. It's the modern version of the FIPA directory and messages.</p>
+    <p class="note">Today's labs pass messages in plain Python, so you can see every one. Day 2 goes deeper into both protocols.</p>
+  </div>
+  <div>
+    <div class="read"><h4>How to read this</h4><ul>
+      <li>In the small diagram, <b style="color:var(--blue)">blue</b> boxes are agents and <b style="color:var(--purple)">purple</b> boxes are systems they use.</li>
+      <li>Then sort the six connections below. Ask one question: is the other end a tool, or an agent that makes its own decisions?</li>
+    </ul></div>
+    <div class="panel">
+      <svg class="mini" id="plugsvg" viewBox="0 0 560 170" role="img" aria-label="Triage and dispatch agents talk over A2A; each reaches a tool over MCP"></svg>
+      <p class="note" id="pscore" style="margin:0 0 8px">0 of 6 sorted.</p>
+      <div class="qz" id="pq"></div>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- CNET -->
+<section class="band" id="cnet"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Lab 1</div>
+    <h2>Contract Net</h2>
+    <p>Reid G. Smith proposed Contract Net in 1980, and FIPA later standardised it. A manager has a job and doesn't know who's best placed to do it, so it asks everyone.</p>
+    <ol>
+      <li>The manager sends a <code>cfp</code> to every technician.</li>
+      <li>Each replies <code>propose</code> (price, time, reason) or <code>refuse</code>.</li>
+      <li>The manager waits until everyone has answered, or the deadline passes.</li>
+      <li>It scores the bids, sends <code>accept-proposal</code> to the best and <code>reject-proposal</code> to the rest.</li>
+      <li>The winner reports back with <code>inform</code>.</li>
+    </ol>
+    <p>Lab 1 scores each bid as <b>price + minutes until on site × R20</b>, because every minute Tower 112 stays dark costs something too. Lower wins.</p>
+    <div class="callout"><b>The deadline is a trade-off.</b> Without one, a dead phone would stop the tender forever. With one, the manager decides with the bids it has, and those may be worse. A deadline that's too short does the same damage as a silent agent.</div>
+  </div>
+  <div>
+    <div class="read"><h4>How to read the timeline</h4><ul>
+      <li>Time runs left to right, stretched near zero so the first second stays readable (look at the tick labels). Each row is one agent. Arrows are messages: <b style="color:var(--blue)">blue</b> cfp, <b style="color:var(--yellow)">yellow</b> bids, <b style="color:var(--green)">green</b> award and result.</li>
+      <li>The <b style="color:var(--red)">red dashed line</b> is the bid deadline. A bid that would land after it is drawn faded with a ✕: the manager never sees it. A silent agent has no reply arrow at all.</li>
+      <li>The manager decides at the black marker: as soon as all three have answered, or at the deadline, whichever comes first.</li>
+      <li>The table scores each bid that arrived in time, and the terminal shows what Lab 1 prints for the same settings.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="cfg">
+        <div><div class="lbl">Who has a dead phone? (<code>--silent</code>)</div><div class="btns sm" id="silent"></div></div>
+        <div><div class="lbl">How long do LLM replies take?</div><div class="btns sm" id="timing"><button class="btn on" data-t="off">Offline mode, 0.4 s</button><button class="btn" data-t="live">Live API <span class="tag ill">illustrative</span></button></div></div>
+      </div>
+      <div class="ctl"><label for="dl"><span>Bid deadline (<code>--deadline</code>)</span><b id="dlv">15 s</b></label><input type="range" id="dl" min="0" max="9" value="9"></div>
+      <div class="seq"><svg id="seqsvg" viewBox="0 0 640 300" role="img" aria-label="Contract Net timeline"></svg></div>
+      <div class="figs">
+        <div class="fig1"><div class="l">Winner</div><div class="v" id="cWin">–</div></div>
+        <div class="fig1"><div class="l">Winning score</div><div class="v" id="cScore">–</div></div>
+        <div class="fig1"><div class="l">Manager decides at</div><div class="v" id="cAt">–</div></div>
+        <div class="fig1"><div class="l">LLM calls</div><div class="v" id="cCalls">–</div></div>
+      </div>
+      <table class="sc" id="sct"></table>
+      <p class="say" id="cSay"></p>
+      <pre class="out" id="cOut"></pre>
+    </div>
+  </div>
+</div></section>
+
+<section class="band moral" id="moral"><div class="in">
+  <h2>What to take into Lab 1</h2>
+  <div class="cheat">
+    <div><h3>Say what you want</h3>Every message carries a performative. <code>request</code> needs action, <code>inform</code> needs no reply, <code>cfp</code> needs a <code>propose</code> or a <code>refuse</code>.</div>
+    <div><h3>Share on purpose</h3>Message passing keeps contexts small and mistakes contained. A blackboard makes coordination easy and spreads mistakes. MCP reaches tools, A2A reaches other agents.</div>
+    <div><h3>Tender with a deadline</h3>Contract Net finds the best agent by asking. A deadline keeps it moving when a phone is dead, but the manager picks from what arrived: in Lab 1, R4,900 instead of R2,500.</div>
+  </div>
+</div></section>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+/* python-style repr + AgentMessage.__str__ */
+const pr=v=>v===true?"True":v===false?"False":v===null?"None":typeof v==="number"?String(v):`'${v}'`;
+const pyd=o=>"{"+Object.entries(o).map(([k,v])=>`'${k}': ${pr(v)}`).join(", ")+"}";
+function amsg(p,s,r,c){let b=pyd(c);if(b.length>90)b=b.slice(0,87)+"...";return `[${p.padEnd(15)}] ${s.padStart(10)} -> ${r.padEnd(10)} ${b}`}
+
+/* hero */
+{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;let st="";for(let i=0;i<80;i++)st+=`<circle cx="${(r()*1200)|0}" cy="${(r()*300)|0}" r="${(r()*1.4+.4).toFixed(1)}" opacity="${(r()*.5+.15).toFixed(2)}"/>`;$("#stars").innerHTML=st;
+ const ph=[[560,"power_tech","R1,800 · 35 min","#f2c14e"],[960,"radio_tech","R2,500 · 120 min","#f2c14e"],[1100,"fibre_tech","no reply","#ff8f98"]];
+ let g="";ph.forEach(([x,n,t,c],i)=>{const dark=i===2;g+=`<path d="M760 285 Q${(760+x)/2} ${240} ${x} ${300}" stroke="#86b4ff" stroke-dasharray="4 6" fill="none" opacity=".55"/><rect x="${x-26}" y="300" width="52" height="84" rx="9" fill="${dark?"#20283d":"#2d3a5c"}" stroke="#6b7899" stroke-width="2"/><rect x="${x-20}" y="310" width="40" height="58" rx="4" fill="${dark?"#141a29":"#86b4ff"}" opacity="${dark?1:.9}"/><text x="${x}" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#e4ede7">${n}</text><text x="${x}" y="398" text-anchor="middle" font-size="13" font-weight="700" fill="${c}">${t}</text>`});
+ $("#phones").innerHTML=g;}
+
+/* ---------- INTENT ---------- */
+const PF={
+ "request":["triage","dispatch","Act on it: send someone to Tower 112.","An inform when it's done, or a failure.","Triage asks dispatch to send a technician."],
+ "inform":["network","triage","Note the fact. No action is asked for.","Nothing. An inform needs no reply.","Network tells triage the tower has no power."],
+ "cfp":["manager","power_tech","Decide whether it can take the job, and on what terms.","A propose with price and time, or a refuse.","The manager announces the Tower 112 job."],
+ "propose":["power_tech","manager","Weigh this offer against the other bids.","Later, an accept-proposal or a reject-proposal.","The power technician bids R1,800 and 35 minutes."],
+ "refuse":["fibre_tech","manager","Cross this technician off the list for this job.","Nothing.","The fibre technician has no generator."],
+ "accept-proposal":["manager","power_tech","It has won: go and do the job.","An inform when the job is done, or a failure.","The manager picks the power technician."],
+ "reject-proposal":["manager","radio_tech","It hasn't won. Stop waiting for this job.","Nothing.","The manager tells the others."],
+ "failure":["power_tech","manager","The job wasn't done. Find another way.","Nothing, but the manager has to act: tender again or escalate.","The technician's generator won't start."]};
+let PI="inform";
+function intent(){
+ $("#pfs").innerHTML=Object.keys(PF).map(k=>`<button class="btn${k===PI?" on":""}" data-p="${k}"><code>${k}</code></button>`).join("");
+ const [s,r,act,reply,ex]=PF[PI];
+ $("#pfName").textContent=PI;$("#pfFrom").textContent=`${s} → ${r}`;
+ $("#pfReact").innerHTML=`<b>Receiver does</b><span>${act}</span><b>Sends back</b><span>${reply}</span><b>In the page</b><span>${ex}</span>`;
+ $("#pfOut").textContent=amsg(PI,s,r,{text:"Tower 112 is down"});
+}
+$("#pfs").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;PI=b.dataset.p;intent()});intent();
+
+/* ---------- SHARE ---------- */
+const AG=["triage","network","dispatch","comms"];
+const NOTES=[
+ ["triage","network","inform","3,000 no-signal complaints in Soweto and Lenasia since 02:10."],
+ ["triage","comms","request","Customers in Soweto and Lenasia need an SMS."],
+ ["network","dispatch","inform","Towers 112 and 87 offline. Cause: power, batteries drained.","Towers 112 and 87 offline. Cause: fibre cut on ring JHB-S2."],
+ ["network","dispatch","inform","Tower 112 serves the most customers."],
+ ["dispatch","comms","inform","Power technician with a generator on the way to Tower 112.","Fibre technician on the way to ring JHB-S2."],
+ ["comms","triage","inform","SMS sent: load-shedding outage, teams on site.","SMS sent: fibre cut, teams on site."]];
+let BM="mp",BI=0;
+function share(){
+ const wr=$("#wrong").checked;const sent=NOTES.slice(0,BI);
+ const txt=(n,i)=>wr&&n[4]?n[4]:n[3];
+ const isWrong=(n,i)=>wr&&i===2;const isConseq=(n,i)=>wr&&i>2&&n[4];
+ const chip=(n,i)=>`<div class="nt${isWrong(n,i)?" wrong":""}${i===BI-1?" new":""}"><b>${n[0]} → ${n[1]}</b> <code>${n[2]}</code><br>${esc(txt(n,i))}${isConseq(n,i)?' <span style="color:var(--red);font-weight:700">(knock-on)</span>':""}</div>`;
+ const reads={};const bad={};AG.forEach(a=>{reads[a]=0;bad[a]=false});
+ if(BM==="mp"){sent.forEach((n,i)=>{reads[n[1]]++;if(isWrong(n,i))bad[n[1]]=true});
+  $("#bb").innerHTML=AG.map(a=>`<div class="ag${bad[a]?" bad":""}"><h4>${a}'s inbox<span>${reads[a]} note${reads[a]===1?"":"s"}</span></h4>${sent.map((n,i)=>n[1]===a?chip(n,i):"").join("")||'<span class="note">Empty.</span>'}</div>`).join("")}
+ else{sent.forEach((n,i)=>{AG.forEach(a=>{if(a!==n[0]){reads[a]++;if(isWrong(n,i))bad[a]=true}})});
+  $("#bb").innerHTML=`<div class="board1"><h4>Shared board: every agent reads all of it</h4>${sent.map(chip).join("")||'<span class="note">Empty.</span>'}</div>`}
+ const max=6;
+ $("#bbars").innerHTML=AG.map(a=>`<div class="bar"><span>${a}</span><span class="tr"><span class="fl" style="width:${reads[a]/max*100}%;background:${bad[a]?css("--red"):css("--blue")}"></span></span><span class="n">${reads[a]}</span></div>`).join("");
+ const nb=AG.filter(a=>bad[a]).length,tot=AG.reduce((s,a)=>s+reads[a],0);
+ let say=BI===0?"Press <b>Send next note</b>.":`${BI} of 6 notes sent. Agents have read <b>${tot}</b> notes in total.`;
+ if(BI===6){say=BM==="mp"?`Message passing: every note was read once, by the agent it was for, so <b>6</b> reads in total.`:`Blackboard: every note was read by the three other agents, so <b>18</b> reads in total, three times as many.`;
+  if(wr)say+=BM==="mp"?` Only <b>dispatch</b> read the wrong note directly. It still acted on it, so the mistake reached comms as a knock-on.`:` The wrong note sits in front of <b>${nb}</b> agents. Each of them could act on it, and nobody had to pass it along.`;}
+ $("#bSay").innerHTML=say;
+ $("#bNext").disabled=BI>=6;$("#bAll").disabled=BI>=6;
+ $("#mMP").classList.toggle("on",BM==="mp");$("#mBB").classList.toggle("on",BM==="bb");
+}
+$("#mMP").onclick=()=>{BM="mp";share()};$("#mBB").onclick=()=>{BM="bb";share()};
+$("#wrong").onchange=share;$("#bReset").onclick=()=>{BI=0;share()};$("#bNext").onclick=()=>{if(BI<6)BI++;share()};$("#bAll").onclick=()=>{BI=6;share()};share();
+
+/* ---------- PLUGS ---------- */
+function plugsvg(){const B=css("--blue"),P=css("--purple"),I=css("--ink"),M=css("--mute"),bg=css("--bg");
+ const box=(x,y,w,t,c)=>`<rect x="${x}" y="${y}" width="${w}" height="40" rx="10" fill="${bg}" stroke="${c}" stroke-width="2.5"/><text x="${x+w/2}" y="${y+25}" text-anchor="middle" font-size="15" font-weight="700" fill="${I}">${t}</text>`;
+ $("#plugsvg").innerHTML=`<line x1="170" y1="40" x2="390" y2="40" stroke="${M}" stroke-width="2"/><text x="280" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="${B}">A2A: agent to agent</text>
+ <line x1="95" y1="60" x2="95" y2="112" stroke="${M}" stroke-width="2"/><line x1="465" y1="60" x2="465" y2="112" stroke="${M}" stroke-width="2"/>
+ <text x="105" y="92" font-size="13" font-weight="700" fill="${P}">MCP</text><text x="455" y="92" text-anchor="end" font-size="13" font-weight="700" fill="${P}">MCP</text>`+
+ box(20,20,150,"Triage agent",B)+box(390,20,150,"Dispatch agent",B)+box(20,112,150,"Ticket system",P)+box(390,112,150,"Tower alarm feed",P)}
+plugsvg();
+const PQ=[
+ ["Triage creates a fault ticket in the ticketing system.","mcp","The ticket system does what it's told: it's a tool. MCP."],
+ ["Dispatch hands a job to a contractor company's own scheduling agent, which decides when its crews can go.","a2a","The other end makes its own decisions, so it's an agent. A2A, and you'd find it through its agent card."],
+ ["Network reads live tower alarms.","mcp","An alarm feed is data. An MCP server can expose it as a tool or resource."],
+ ["Your billing agent asks a roaming partner's settlement agent to agree a disputed charge.","a2a","Two agents from two companies negotiating. That's what A2A is for."],
+ ["Comms sends 3,000 SMSs through the SMS gateway.","mcp","The gateway sends what it's given and decides nothing. MCP."],
+ ["Your manager agent looks for any agent that offers \"generator repair\".","a2a","Looking up who offers which service is the agent-card directory: the modern FIPA directory. A2A."]];
+const PA={};
+function plugs(){$("#pq").innerHTML=PQ.map(([q,best,fb],i)=>{const a=PA[i];return `<div class="qcard${a?" done":""}"><p>${q}</p><div class="btns sm">${["mcp","a2a"].map(k=>`<button class="btn${a===k?(k===best?" ok":" no"):""}${a&&a!==k&&k===best?" ok":""}" data-i="${i}" data-k="${k}">${k==="mcp"?"MCP: a tool":"A2A: an agent"}</button>`).join("")}</div><div class="fb">${a?fb:""}</div></div>`}).join("");
+ const n=Object.keys(PA).length,r=Object.entries(PA).filter(([i,a])=>PQ[i][1]===a).length;$("#pscore").textContent=n?`${n} of 6 sorted, ${r} right.`:"0 of 6 sorted."}
+$("#pq").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;PA[b.dataset.i]=b.dataset.k;plugs()});plugs();
+
+/* ---------- CONTRACT NET ---------- */
+const TICKET="CFP-112: Tower 112 (Soweto) offline since 02:10. Load-shedding stage 4, backup batteries are drained. About 1,800 customers have no signal. The site needs power restored.";
+const TECH=["power_tech","radio_tech","fibre_tech"];
+const BIDS={power_tech:{will_bid:true,cost_rand:1800,eta_minutes:35,reason:"I have a generator and can restore power."},
+ radio_tech:{will_bid:true,cost_rand:2500,eta_minutes:120,reason:"I can help once my current job ends, but I have no generator."},
+ fibre_tech:{will_bid:false,cost_rand:0,eta_minutes:0,reason:"This is a power fault, not fibre. I have no generator."}};
+const TIN={power_tech:145,radio_tech:141,fibre_tech:141}; // input tokens per bid call, offline mode
+const LIVE={power_tech:2.4,radio_tech:1.8,fibre_tech:1.3}; // illustrative live reply times
+const DLS=[0.2,0.7,1,1.5,2,2.5,3,5,10,15];
+let SIL=null,TM="off";
+$("#silent").innerHTML=[["none","Nobody"],...TECH.map(t=>[t,t])].map(([k,l])=>`<button class="btn${k==="none"?" on":""}" data-s="${k}">${l}</button>`).join("");
+const score=b=>b.cost_rand+b.eta_minutes*20;
+const pyf=d=>Number.isInteger(d)?d.toFixed(1):String(d);
+const rand=n=>"R"+n.toLocaleString("en-US");
+function cnet(){
+ const di=+$("#dl").value,DL=DLS[di],isDef=DL===15;$("#dlv").textContent=DL+" s";
+ const dlTxt=isDef?"15":pyf(DL);
+ const at=t=>TM==="off"?0.4:LIVE[t];
+ // replies in arrival order
+ const all=TECH.filter(t=>t!==SIL).map(t=>({t,at:at(t)})).sort((a,b)=>a.at-b.at||TECH.indexOf(a.t)-TECH.indexOf(b.t));
+ const got=all.filter(r=>r.at<=DL);
+ const decide=got.length===3?Math.max(...got.map(r=>r.at)):DL;
+ const props=got.filter(r=>BIDS[r.t].will_bid).sort((a,b)=>score(BIDS[a.t])-score(BIDS[b.t]));
+ const win=props[0]?props[0].t:null;
+ const informAt=win?decide+0.5:null,informOk=win&&0.5<=DL;
+ // terminal
+ const L=[];
+ L.push(`<span class="dim">$ python lab1_contract_net\\solution\\contract_net.py${SIL?" --silent "+SIL:""}${isDef?"":" --deadline "+DL}</span>`);
+ TECH.forEach(t=>L.push(esc(amsg("cfp","manager",t,{task:TICKET}))));
+ got.forEach(r=>{const b=BIDS[r.t];L.push(esc(b.will_bid?amsg("propose",r.t,"manager",b):amsg("refuse",r.t,"manager",{reason:b.reason})))});
+ TECH.forEach(t=>{if(!got.find(r=>r.t===t))L.push(`<span class="bad">${esc(`!! ${t} did not answer within ${dlTxt} s. Carrying on without them.`)}</span>`)});
+ if(!win)L.push(`<span class="bad">No bids at all. Escalating to the human shift manager.</span>`);
+ else{L.push("",`<span class="win">Winner: ${win} (score ${score(BIDS[win])})</span>`,"");
+  L.push(informOk?esc(amsg("inform",win,"manager",{status:"power restored"})):`<span class="bad">!! ${win} accepted but never reported back.</span>`)}
+ const calls=got.length,tin=got.reduce((s,r)=>s+TIN[r.t],0),tout=40*calls,cost=(tin*0.10+tout*0.5)/1e6;
+ if(TM==="off")L.push("",`Done. ${calls} LLM calls, ${tin} in / ${tout} out tokens, ~$${cost.toFixed(5)}`);
+ else L.push("",`<span class="dim">Done. (live timings are illustrative, so the token line is left out)</span>`);
+ $("#cOut").innerHTML=L.join("\n");
+ // tiles
+ $("#cWin").textContent=win||"nobody";$("#cWin").style.color=win==="power_tech"?css("--green"):css("--red");
+ $("#cScore").textContent=win?rand(score(BIDS[win])):"–";$("#cScore").style.color=win==="power_tech"?"":css("--red");
+ $("#cAt").textContent=decide.toFixed(1)+" s";$("#cAt").style.color=decide>=5?css("--red"):"";
+ $("#cCalls").textContent=calls;
+ // table
+ $("#sct").innerHTML=`<tr><th>Bid in time</th><th>Price</th><th>Minutes</th><th>× R20</th><th>Score</th></tr>`+(got.length?got.map(r=>{const b=BIDS[r.t];return b.will_bid?`<tr class="${r.t===win?"win":""}"><td>${r.t}${r.t===win?" ✓":""}</td><td>${rand(b.cost_rand)}</td><td>${b.eta_minutes}</td><td>${rand(b.eta_minutes*20)}</td><td>${rand(score(b))}</td></tr>`:`<tr><td>${r.t}</td><td colspan="4" style="color:var(--mute)">refused: no generator</td></tr>`}).join(""):`<tr><td colspan="5" style="color:var(--red)">No replies before the deadline.</td></tr>`);
+ // say
+ let say;
+ if(!win)say=got.length?`Only ${got.map(r=>r.t).join(" and ")} answered in time, and nobody who answered can do the job. The manager escalates to a human.`:`The deadline (${DL} s) is shorter than an LLM reply takes, so no bids arrive at all. The manager escalates to a human although two technicians could have done the job. <b>A deadline that's too short is as bad as every phone being dead.</b>`;
+ else if(win==="power_tech")say=SIL?`${SIL} stayed silent, but it wasn't the best bid anyway. The manager ${got.length<3?`waited the full ${DL} s for it, then `:""}picked power_tech.`:got.length===3?`All three answered by ${decide.toFixed(1)} s, so the manager didn't need the deadline. power_tech wins on ${rand(2500)}: the cheapest price and the fastest arrival.`:`Not everyone answered in time, but power_tech's bid did. It wins on ${rand(2500)}.`;
+ else say=SIL==="power_tech"?`power_tech's phone is dead, so the manager waits the full ${DL} s and picks radio_tech at ${rand(4900)}, nearly double. The timeout kept the system moving but didn't make the result as good. <b>This is the point of Lab 1.</b>`:`power_tech's bid would land at ${LIVE.power_tech} s, after the ${DL} s deadline, so the manager never sees it and picks radio_tech at ${rand(4900)}. A deadline that's too short does the same damage as a dead phone.`;
+ if(TM==="live")say+=` <span class="tag ill">illustrative</span> Live reply times here are made up: fibre ${LIVE.fibre_tech} s, radio ${LIVE.radio_tech} s, power ${LIVE.power_tech} s.`;
+ $("#cSay").innerHTML=say;
+ drawSeq({DL,all,got,decide,win,informAt,informOk});
+}
+function drawSeq({DL,all,got,decide,win,informAt,informOk}){
+ const W=Math.round(Math.min(640,Math.max(320,$(".seq").clientWidth||640))),H=300,l=W<480?84:104,r=W<480?14:24,rows={manager:50,power_tech:120,radio_tech:180,fibre_tech:240};
+ const tmax=Math.max(DL,(informAt||decide)+0.3,TM==="off"?1.5:3)*1.06;
+ const X=t=>l+Math.sqrt(Math.max(t,0)/tmax)*(W-l-r);
+ const C={b:css("--blue"),y:css("--yellow"),g:css("--green"),r:css("--red"),i:css("--ink"),m:css("--mute"),line:css("--line"),bg:css("--bg")};
+ let g=`<defs>${["b","y","g","m"].map(k=>`<marker id="a${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C[k]}"/></marker>`).join("")}</defs>`;
+ // lanes
+ Object.entries(rows).forEach(([n,y])=>{g+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="${C.line}" stroke-width="1.5"/><text x="${l-8}" y="${y+4}" text-anchor="end" font-size="13" font-weight="700" fill="${n===SIL?C.r:C.i}">${n}</text>`;if(n===SIL)g+=`<text x="${l-8}" y="${y+19}" text-anchor="end" font-size="11.5" fill="${C.r}">dead phone</text>`});
+ // axis ticks
+ let lastx=-99;[0,0.5,1,2,3,5,10,15].forEach(t=>{if(t>tmax||X(t)-lastx<34)return;lastx=X(t);g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${H-24}" y2="${H-19}" stroke="${C.m}"/><text x="${X(t)}" y="${H-6}" text-anchor="middle" font-size="11.5" fill="${C.m}">${t} s</text>`});
+ // deadline
+ g+=`<line x1="${X(DL)}" x2="${X(DL)}" y1="24" y2="${H-24}" stroke="${C.r}" stroke-width="2" stroke-dasharray="6 5"/><text x="${X(DL)-4}" y="18" text-anchor="${X(DL)>W-120?"end":"middle"}" font-size="12.5" font-weight="700" fill="${C.r}">deadline ${DL} s</text>`;
+ // cfp at t=0
+ TECH.forEach((t,i)=>{g+=`<line x1="${X(0)+2+i*3}" y1="${rows.manager}" x2="${X(0)+2+i*3}" y2="${rows[t]-5}" stroke="${C.b}" stroke-width="2" marker-end="url(#ab)"/>`});
+ g+=`<text x="${X(0)+16}" y="${rows.manager-10}" font-size="12" font-weight="700" fill="${C.b}">cfp ×3</text>`;
+ // replies
+ all.forEach(rp=>{const late=rp.at>DL,y=rows[rp.t],x=X(Math.min(rp.at,tmax/1.06));const c=BIDS[rp.t].will_bid?C.y:C.m;
+  g+=`<line x1="${x-14}" y1="${y}" x2="${x}" y2="${rows.manager+5}" stroke="${c}" stroke-width="2.2" marker-end="url(#a${BIDS[rp.t].will_bid?"y":"m"})" opacity="${late?.3:1}"/>`;
+  g+=`<text x="${x+5}" y="${y-6}" font-size="11.5" font-weight="700" fill="${c}" opacity="${late?.45:1}">${BIDS[rp.t].will_bid?"propose":"refuse"}${late?" ✕ too late":""}</text>`});
+ if(SIL)g+=`<text x="${X(0)+14}" y="${rows[SIL]+18}" font-size="12" fill="${C.r}">receives the cfp, never replies</text>`;
+ // decision marker
+ g+=`<rect x="${X(decide)-5}" y="${rows.manager-12}" width="10" height="24" rx="2" fill="${C.i}"/><text x="${X(decide)+(X(decide)>W-150?-10:10)}" y="${rows.manager-16}" text-anchor="${X(decide)>W-150?"end":"start"}" font-size="12" font-weight="700" fill="${C.i}">decides${win?": "+win:": no bids"}</text>`;
+ // award + inform
+ if(win){const y=rows[win];g+=`<line x1="${X(decide)+3}" y1="${rows.manager+6}" x2="${X(decide)+3}" y2="${y-5}" stroke="${C.g}" stroke-width="2.4" marker-end="url(#ag)"/>`;
+  if(informOk){const xi=X(informAt);g+=`<line x1="${xi}" y1="${y}" x2="${xi}" y2="${rows.manager+6}" stroke="${C.g}" stroke-width="2.4" marker-end="url(#ag)"/><text x="${xi>W-70?xi-6:xi+5}" y="${y-6}" text-anchor="${xi>W-70?"end":"start"}" font-size="11.5" font-weight="700" fill="${C.g}">inform</text>`}
+  g+=`<text x="${X(decide)>W-70?X(decide)-8:X(decide)+8}" text-anchor="${X(decide)>W-70?"end":"start"}" y="${(rows.manager+y)/2+14}" font-size="11.5" font-weight="700" fill="${C.g}">accept</text>`}
+ $("#seqsvg").setAttribute("viewBox",`0 0 ${W} ${H}`);$("#seqsvg").innerHTML=g;
+}
+$("#silent").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;SIL=b.dataset.s==="none"?null:b.dataset.s;document.querySelectorAll("#silent .btn").forEach(x=>x.classList.toggle("on",x===b));cnet()});
+$("#timing").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;TM=b.dataset.t;document.querySelectorAll("#timing .btn").forEach(x=>x.classList.toggle("on",x===b));cnet()});
+$("#dl").addEventListener("input",cnet);cnet();
+let SW=0;new ResizeObserver(()=>{const w=$(".seq").clientWidth;if(Math.abs(w-SW)>4){SW=w;cnet()}}).observe($(".seq"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{share();plugsvg();cnet()});
+</script>
+</body>
+</html>

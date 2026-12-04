@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Four-Way Stop</title>
+<style>
+/* VOICE everyday learning, for Java developers meeting emergent behaviour on Day 1
+   IDEA the robots go dark in load-shedding: simple local rules make traffic flow, or gridlock, with nobody in charge
+   PICTURE an ant colony finding the short path, two agents ping-ponging a ticket, and a guardrail board
+   COLOUR white ground, ink green-black; blue = a local rule someone wrote, yellow = the feedback loop, green = the group result, red = a failure
+   TYPE Segoe UI / system sans only, Consolas for console output (works offline on Windows VMs)
+   LAYOUT how-to-read box first, then the widget; story left, widget right on a laptop; stacked on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1412);--panel:light-dark(#f2f6f3,#162019);--line:light-dark(#d3ddd6,#2c3a33);
+--ink:light-dark(#11201a,#e4ede7);--mute:light-dark(#4c5d55,#9db0a6);
+--blue:light-dark(#1b5fd0,#86b4ff);--yellow:light-dark(#a87b00,#f2c14e);--green:light-dark(#0a7a50,#4fd39a);--red:light-dark(#c42d38,#ff6f7b);--gold:light-dark(#a87b00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0 0 .8em}
+button{font:inherit;cursor:pointer}
+code,pre{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+code{font-size:.9em}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.hero{position:relative;background:#121a2b;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero svg{display:block;width:100%;height:clamp(300px,36vw,400px)}
+.hero .ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(18px,3vw,40px));padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:12ch;text-shadow:0 2px 14px #0008}
+.hero p{max-width:32ch;font-size:17px;text-shadow:0 1px 8px #000a}
+@media(max-width:760px){.hero{display:flex;flex-direction:column}.hero .ttl{order:-1;position:static;padding-top:calc(env(safe-area-inset-top,0px) + 22px)}.hero svg{height:auto;aspect-ratio:1200/400}}
+nav.ch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px max(5vw,16px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.ch a{display:inline-block;color:var(--ink);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px;margin-right:4px}
+nav.ch a:hover{background:var(--panel)}
+.ch-grid{display:grid;gap:clamp(20px,3vw,44px);align-items:start}
+@media(min-width:900px){.ch-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.kicker{color:var(--mute);font-size:15px;margin-bottom:6px}
+.story p{max-width:64ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.read{border:1.5px solid var(--blue);border-radius:12px;padding:12px 16px;margin:0 0 14px;background:color-mix(in srgb,var(--blue) 6%,var(--bg));font-size:15px}
+.read h4{margin:0 0 6px;font-size:16px;color:var(--blue)}
+.read ul{margin:4px 0 0;padding-left:20px}
+.read li{margin:3px 0}
+.note{font-size:15px;color:var(--mute)}
+.callout{border-radius:12px;padding:12px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bg));margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.btn{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btns.sm .btn{min-height:40px;padding:6px 11px;font-size:14px}
+.tog{display:flex;align-items:flex-start;gap:10px;font-size:15px;margin:8px 0;cursor:pointer}
+.tog input{width:20px;height:20px;margin-top:2px;accent-color:var(--ink);flex:none}
+.ctl{display:grid;gap:4px;margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+.start{display:grid;gap:14px}
+@media(min-width:900px){.start{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.start ol{margin:0;padding-left:22px}
+.start li{margin:6px 0}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;margin-left:4px;vertical-align:1px}
+.tag.real{background:color-mix(in srgb,var(--green) 16%,var(--bg));color:var(--green)}
+.tag.ill{background:color-mix(in srgb,var(--gold) 20%,var(--bg));color:var(--gold)}
+pre.out{background:#0f1512;color:#d8e6dd;border-radius:10px;padding:12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:10px 0 0;white-space:pre}
+pre.out .bad{color:#ff8f98}
+pre.out .win{color:#8ff0c0}
+pre.out .new{color:#ffe28a}
+pre.out .dim{color:#8aa197}
+pre.code .hl{background:#3b3412;display:inline-block;width:100%}
+.say{margin:10px 0 0;min-height:3em}
+.rules{display:grid;gap:8px;margin:10px 0}
+@media(min-width:620px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rule{border:1.5px solid var(--blue);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:15px}
+.rule b{color:var(--blue)}
+/* ants */
+.ants{background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+.ants svg{display:block;width:100%;height:auto}
+.ants svg text{font-family:inherit}
+.fig{position:relative;height:200px;margin-top:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-family:inherit}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin:12px 0 0}
+.fig1{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.fig1 .l{font-size:14px;color:var(--mute)}
+.fig1 .v{font-size:clamp(20px,2.6vw,26px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* ping-pong */
+.pp{background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+.pp svg{display:block;width:100%;height:auto}
+.pp svg text{font-family:inherit}
+/* quiz */
+.qz{display:grid;gap:10px}
+.qcard{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.qcard pre{margin:0 0 8px;background:#0f1512;color:#d8e6dd;border-radius:8px;padding:8px 10px;font-size:12.5px;overflow-x:auto;white-space:pre}
+.qcard .fb{font-size:15px;margin-top:8px;display:none}
+.qcard.done .fb{display:block}
+.btn.ok{border-color:var(--green);color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green);font-weight:700}
+.btn.no{border-color:var(--red);color:var(--red)}
+/* guardrails */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip.on{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--bg));font-weight:700}
+.frows{display:grid;gap:8px;margin-top:12px}
+.frow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:start;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:15px}
+.frow .st{font-weight:800;font-size:13px;border-radius:999px;padding:3px 10px;text-align:center;align-self:start}
+.st.stop{background:color-mix(in srgb,var(--green) 18%,var(--bg));color:var(--green)}
+.st.cap{background:color-mix(in srgb,var(--gold) 22%,var(--bg));color:var(--gold)}
+.st.see{background:color-mix(in srgb,var(--blue) 16%,var(--bg));color:var(--blue)}
+.st.none{background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--red)}
+.frow b{display:block}
+.moral{background:var(--ink);color:var(--bg)}
+.moral h2{color:var(--bg)}
+.cheat{display:grid;gap:14px}
+@media(min-width:760px){.cheat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cheat div{border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:12px;padding:14px}
+@media(max-width:560px){.frow{grid-template-columns:minmax(0,1fr)}#asvg text{font-size:22px}#asvg text.nf{font-size:15px}#ppsvg text{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-label="A dark intersection at night with traffic lights off and four cars nosing into the middle">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1424"/><stop offset="1" stop-color="#25304d"/></linearGradient></defs>
+    <rect width="1200" height="400" fill="url(#sk)"/>
+    <g id="stars" fill="#fff"></g>
+    <g transform="translate(830 270)">
+      <rect x="-420" y="-34" width="840" height="68" fill="#2a3352"/>
+      <rect x="-34" y="-170" width="68" height="300" fill="#2a3352"/>
+      <path d="M-420 0 H-50 M50 0 H420 M0 -170 V-50 M0 50 V130" stroke="#6b7899" stroke-width="2" stroke-dasharray="14 12"/>
+      <g id="robot"><rect x="44" y="-110" width="18" height="46" rx="4" fill="#141a29" stroke="#6b7899"/><circle cx="53" cy="-100" r="5" fill="#262d40"/><circle cx="53" cy="-87" r="5" fill="#262d40"/><circle cx="53" cy="-74" r="5" fill="#262d40"/><rect x="51" y="-64" width="4" height="30" fill="#6b7899"/></g>
+      <g id="cars"></g>
+      <text x="160" y="-110" font-size="15" font-weight="700" fill="#ff8f98" font-family="Segoe UI,system-ui,sans-serif">robots dark</text>
+    </g>
+  </svg>
+  <div class="ttl">
+    <h1>Four-Way Stop</h1>
+    <p>Group behaviour nobody programmed, how it goes wrong in agent teams, and the guardrails that contain it.</p>
+  </div>
+</header>
+
+<nav class="ch" aria-label="Sections">
+  <a href="#start">Start here</a><a href="#ants">Ants find a path</a><a href="#ping">Ping-pong</a><a href="#spot">Spot the failure</a><a href="#guard">Guardrails</a><a href="#moral">Cheat sheet</a>
+</nav>
+
+<section class="band" id="start" style="padding-bottom:0"><div class="in"><div class="panel">
+  <h2 style="font-size:clamp(24px,3vw,32px)">Start here</h2>
+  <p style="max-width:80ch"><b>Emergent behaviour</b> is what a whole group does when no single member was told to do it. Each member follows simple local rules and only sees what's near it, and a pattern appears at the level of the group. Sometimes the pattern helps you and sometimes it's a traffic jam. In an LLM agent team, every agent's prompt is a local rule, so the same thing happens.</p>
+  <div class="start">
+    <div>
+      <h3>Go through the page in this order</h3>
+      <ol>
+        <li><b>Ants find a path</b>: run a colony with two rules and watch it pick a route nobody chose.</li>
+        <li><b>Ping-pong</b>: run the ten-line example from the page, then fix one rule.</li>
+        <li><b>Spot the failure</b>: four agent logs, four failure patterns.</li>
+        <li><b>Guardrails</b>: pick guardrails for your Lab 2 team and see what they cover.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>The colours, everywhere on this page</h3>
+      <div class="key">
+        <span class="dot" style="background:var(--blue)"></span><span><b style="color:var(--blue)">Blue</b> = a local rule someone actually wrote</span>
+        <span class="dot" style="background:var(--yellow)"></span><span><b style="color:var(--yellow)">Yellow</b> = the feedback loop that nobody wrote</span>
+        <span class="dot" style="background:var(--green)"></span><span><b style="color:var(--green)">Green</b> = a group result, or a guardrail that stops a failure</span>
+        <span class="dot" style="background:var(--red)"></span><span><b style="color:var(--red)">Red</b> = a failure</span>
+      </div>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- ANTS -->
+<section class="band" id="ants"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Emergence working for you</div>
+    <h2>Ants find a path</h2>
+    <p>No ant has a map and no ant is in charge. Each ant follows two rules, and those are the only things anyone wrote:</p>
+    <div class="rules"><div class="rule"><b>Rule 1:</b> lay scent on the way home when carrying food.</div><div class="rule"><b>Rule 2:</b> at a fork, prefer the path that smells stronger.</div></div>
+    <p>Ants on the short path get home sooner, so the short path collects scent faster, so more ants pick it. That <b style="color:var(--yellow)">feedback loop</b> is the part nobody wrote. After a while the colony uses the shortest route, although no ant ever compared two routes.</p>
+    <div class="callout"><b>Run a few colonies.</b> Most find the short path. Now and then an early fluke sends the first few ants down the long path, the feedback loop locks it in, and the whole colony walks the long way. Emergence isn't guaranteed to be good, which is the lesson for agent teams too.</div>
+  </div>
+  <div>
+    <div class="read"><h4>How to read the colony</h4><ul>
+      <li>The nest is on the left and the food on the right. The top path is half the length of the bottom one.</li>
+      <li>Dots are ants. Grey dots are heading out, gold dots carry food home. The thicker and brighter a path, the more scent is on it. Scent fades slowly over time.</li>
+      <li>The chart underneath tracks the share of the last 30 choices that picked the <b style="color:var(--green)">short path</b>. The dashed line at 50% is a coin toss: above it the colony prefers short, below it long.</li>
+      <li>This is a small model of the idea, with made-up numbers <span class="tag ill">illustrative</span>.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="btns"><button class="btn pri" id="aRun">Run</button><button class="btn" id="aNew">New colony</button><span class="note" id="aSeed"></span></div>
+      <div class="ants"><svg id="asvg" viewBox="0 0 600 250" role="img" aria-label="Ant colony with a short top path and a long bottom path"></svg></div>
+      <div class="fig" id="afig"><svg id="achart" aria-label="Share of ants choosing the short path over time"></svg></div>
+      <div class="figs">
+        <div class="fig1"><div class="l">Picking short, last 30</div><div class="v" id="aPct">–</div></div>
+        <div class="fig1"><div class="l">Time step</div><div class="v" id="aT">0</div></div>
+        <div class="fig1"><div class="l">Colonies run</div><div class="v" id="aTally">0</div></div>
+      </div>
+      <p class="say" id="aSay"></p>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- PING -->
+<section class="band" id="ping"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Emergence working against you</div>
+    <h2>Ping-pong</h2>
+    <p>Two agents, two rules that each sound sensible. Network passes power problems to dispatch. Dispatch wants network to double-check anything that mentions a tower. Neither rule is wrong alone. Together they loop, and only the hop limit stops them.</p>
+    <p>With LLM agents every hop is a paid call. Lab 2's <code>--bad-rule</code> gives the same two rules to real agents in a swarm <span class="tag real">from the lab</span>: the swarm made <b>8 calls and 2,634 tokens</b> instead of 4 calls and 992, hit <code>MAX_HOPS</code>, and comms never wrote the SMS.</p>
+    <div class="callout"><b>Try the other tickets.</b> The loop only shows up for some inputs. Write "tower" with a small t and dispatch's rule no longer matches. LLM prompts are fuzzier than <code>"Tower" in t</code>, so a loop can appear on some runs and not others. That's why you need logging and limits, not just a test that passed once.</div>
+  </div>
+  <div>
+    <div class="read"><h4>How to read this</h4><ul>
+      <li>The code is the ten-line example from the page. The highlighted line is the dispatch rule you can switch.</li>
+      <li>The diagram shows the two agents. Each hop lights its arrow, and the counter under each agent says how many times it held the ticket.</li>
+      <li>The dark box is exactly what Python prints for these settings. A <b style="color:var(--red)">red</b> last line means the hop limit stopped the run. <b style="color:var(--green)">Green</b> means it reached <code>done</code> on its own.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="note" style="margin-bottom:4px">Ticket</div>
+      <div class="btns sm" id="tk"></div>
+      <div class="note" style="margin:10px 0 4px">Dispatch's rule</div>
+      <div class="btns sm" id="dr"><button class="btn on" data-r="bad">Mentions "Tower"? Send it back to network</button><button class="btn" data-r="fix">Send a technician, then done (the fix)</button></div>
+      <div class="ctl"><label for="hl"><span>Hop limit</span><b id="hlv">6</b></label><input type="range" id="hl" min="2" max="12" value="6"></div>
+      <div class="btns"><button class="btn" id="pReset">Reset</button><button class="btn pri" id="pNext">Next hop ▶</button><button class="btn" id="pAll">Run to the end</button></div>
+      <div class="pp"><svg id="ppsvg" viewBox="0 0 560 190" role="img" aria-label="Network and dispatch agents passing a ticket"></svg></div>
+      <pre class="out code" id="pCode"></pre>
+      <pre class="out" id="pOut"></pre>
+      <p class="say" id="pSay"></p>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- SPOT -->
+<section class="band" id="spot"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Four ways it goes wrong</div>
+    <h2>Spot the failure</h2>
+    <p>Anthropic's write-up of its multi-agent research system says it plainly: "Multi-agent systems have emergent behaviors, which arise without specific programming." Early versions were seen "spawning 50 subagents for simple queries" and "distracting each other with excessive updates", although no prompt asked for either.</p>
+    <p><b>Ping-pong:</b> each agent's rule says the job belongs to the other one. <b>Runaway spawning:</b> nothing says how much effort a task deserves. <b>Chatter:</b> every agent is told to keep the others informed. <b>Echo:</b> a wrong note in shared context reads like a fact to everyone.</p>
+    <p class="note" id="sScore">0 of 4 answered.</p>
+  </div>
+  <div>
+    <div class="read"><h4>How to read the cards</h4><ul>
+      <li>Each card is a short, made-up agent log from the 2 a.m. outage. Read it, then pick the failure it shows.</li>
+      <li>The right answer turns green and the reason appears. You can change your answer.</li>
+    </ul></div>
+    <div class="qz" id="sq"></div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- GUARD -->
+<section class="band" id="guard"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Contain it, then fix it</div>
+    <h2>Guardrails</h2>
+    <p>You can't predict every interaction between prompts, so you contain the damage instead. You've already met each guardrail in the labs: the hop limit in Lab 2, the bid deadline in Lab 1, the usage line every lab prints, the supervisor design and the printed messages.</p>
+    <p>No single guardrail covers everything. A supervisor stops ping-pong but can be the thing that over-spawns. Anthropic's 50 subagents came from the lead agent. And nothing in this list stops an echo, because every agent believes the wrong note.</p>
+    <div class="callout"><b>A guardrail stops a loop. It doesn't fix the rules that caused it.</b> When a run hits a limit, read the route it took and fix the prompts that disagree, as you did with dispatch's rule above.</div>
+  </div>
+  <div>
+    <div class="read"><h4>How to read this</h4><ul>
+      <li>Tap guardrails to switch them on for your team. The four rows are the failure patterns.</li>
+      <li>Each row shows the best protection from what you've switched on: <span class="st stop" style="padding:1px 8px;border-radius:999px;font-weight:800;font-size:13px">stops it</span> <span class="st cap" style="padding:1px 8px;border-radius:999px;font-weight:800;font-size:13px">caps the damage</span> <span class="st see" style="padding:1px 8px;border-radius:999px;font-weight:800;font-size:13px">you can see it</span> <span class="st none" style="padding:1px 8px;border-radius:999px;font-weight:800;font-size:13px">not covered</span></li>
+      <li>The line under each row says which guardrail does it and how.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="chips" id="gc"></div>
+      <div class="frows" id="gf"></div>
+      <p class="say" id="gSay"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band moral" id="moral"><div class="in">
+  <h2>What to take into Lab 2</h2>
+  <div class="cheat">
+    <div><h3>Nobody wrote it</h3>Emergent behaviour comes from local rules interacting. In an agent team, each prompt is a local rule, and the team's behaviour can surprise you, for better or worse.</div>
+    <div><h3>Know the four patterns</h3>Ping-pong, runaway spawning, chatter and echo. In Lab 2 the bad rule turns 4 calls into 8 and stops at the hop limit with no SMS sent.</div>
+    <div><h3>Contain, then fix</h3>Hop limits, deadlines, budgets, a supervisor and logging contain the damage. The real fix is changing the prompts that disagree.</div>
+  </div>
+</div></section>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* hero */
+{let s=3;const r=()=>(s=s*16807%2147483647)/2147483647;let st="";for(let i=0;i<90;i++)st+=`<circle cx="${(r()*1200)|0}" cy="${(r()*220)|0}" r="${(r()*1.4+.4).toFixed(1)}" opacity="${(r()*.5+.15).toFixed(2)}"/>`;$("#stars").innerHTML=st;
+ const car=(x,y,rot,c)=>`<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-26" y="-14" width="52" height="28" rx="7" fill="${c}"/><rect x="2" y="-11" width="14" height="22" rx="3" fill="#0d1424" opacity=".6"/><circle cx="28" cy="-8" r="3.5" fill="#fff6c8"/><circle cx="28" cy="8" r="3.5" fill="#fff6c8"/></g>`;
+ $("#cars").innerHTML=car(-46,14,0,"#86b4ff")+car(46,-14,180,"#f2c14e")+car(14,-46,90,"#4fd39a")+car(-14,46,-90,"#ff8f98");}
+
+/* ---------- ANTS ---------- */
+const AN={N:30,Ls:8,Ll:16,k:20,ev:0.995,T:400};
+let aSeed=3,aState,aTimer=null,tally={s:0,l:0,mixed:0},counted=false;
+const P_S="M70 125 C 170 40, 430 40, 530 125",P_L="M70 125 C 120 260, 480 260, 530 125";
+function aInit(){let s=aSeed;aState={r:()=>(s=s*16807%2147483647)/2147483647,tau:{s:0,l:0},ants:[],dec:[],hist:[],t:0};counted=false;aDraw();aChart()}
+function aPick(){const S=aState,a=(AN.k+S.tau.s/AN.Ls*8)**2,b=(AN.k+S.tau.l/AN.Ll*8)**2;const c=S.r()<a/(a+b)?"s":"l";S.dec.push(c);return c}
+function aStep(){const S=aState;if(S.t>=AN.T)return false;
+ if(S.ants.length<AN.N)S.ants.push({p:aPick(),x:0,back:false});
+ for(const a of S.ants){const L=a.p==="s"?AN.Ls:AN.Ll;a.x++;if(a.back)S.tau[a.p]+=1;if(a.x>=L){a.x=0;a.back=!a.back;a.p=aPick()}}
+ S.tau.s*=AN.ev;S.tau.l*=AN.ev;const w=S.dec.slice(-30);S.hist.push(w.filter(c=>c==="s").length/w.length);S.t++;return true}
+let pS,pL,lenS,lenL;
+function aDraw(){const S=aState,C={g:css("--green"),r:css("--red"),m:css("--mute"),i:css("--ink"),y:css("--yellow"),line:css("--line")};
+ const ds=S.tau.s/AN.Ls,dl=S.tau.l/AN.Ll,mx=Math.max(ds,dl,1);
+ const wS=2+10*ds/mx,wL=2+10*dl/mx;
+ let g=`<path id="pS" d="${P_S}" fill="none" stroke="${C.g}" stroke-width="${wS.toFixed(1)}" opacity="${(.25+.75*ds/mx).toFixed(2)}" stroke-linecap="round"/><path id="pL" d="${P_L}" fill="none" stroke="${C.r}" stroke-width="${wL.toFixed(1)}" opacity="${(.25+.75*dl/mx).toFixed(2)}" stroke-linecap="round"/>`;
+ g+=`<text x="300" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="${C.g}">short path</text><text x="300" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="${C.r}">long path, twice as far</text>`;
+ g+=`<circle cx="60" cy="125" r="26" fill="${css("--panel")}" stroke="${C.m}" stroke-width="2"/><text class="nf" x="60" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="${C.i}">nest</text>`;
+ g+=`<circle cx="540" cy="125" r="26" fill="${css("--panel")}" stroke="${C.y}" stroke-width="2"/><text class="nf" x="540" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="${C.i}">food</text>`;
+ $("#asvg").innerHTML=g+`<g id="adots"></g>`;
+ pS=$("#pS");pL=$("#pL");lenS=pS.getTotalLength();lenL=pL.getTotalLength();
+ let d="";for(const a of S.ants){const L=a.p==="s"?AN.Ls:AN.Ll,path=a.p==="s"?pS:pL,len=a.p==="s"?lenS:lenL;let f=a.x/L;if(a.back)f=1-f;const pt=path.getPointAtLength(f*len);d+=`<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${a.back?C.y:C.m}"/>`}
+ $("#adots").innerHTML=d;
+ const last=S.hist[S.hist.length-1];$("#aPct").textContent=last==null?"–":Math.round(last*100)+"%";$("#aPct").style.color=last==null?"":last>=.5?C.g:C.r;
+ $("#aT").textContent=S.t+" / "+AN.T;$("#aSeed").textContent=`Colony #${aSeed-2}`;
+ let say=S.t===0?"Press <b>Run</b>. The first ants pick a path at random, because neither path smells of anything yet.":S.t<60?"Early on it's close to a coin toss. Ants coming home on the short path are already laying scent while the long-path ants are still walking.":last>=.7?"The short path smells stronger, so more ants pick it, so it smells stronger still. The colony settled on the short route, and no ant ever compared the two.":last<=.3?"An early run of ants went the long way and the loop locked it in. Every ant still followed both rules perfectly. The group result is just worse.":"Still undecided. The feedback loop hasn't tipped either way yet.";
+ if(S.t>=AN.T)say+=` <b>Run another colony</b> and see if it ends the same way.`;
+ $("#aSay").innerHTML=say;
+ if(S.t>=AN.T&&!counted){counted=true;last>=.7?tally.s++:last<=.3?tally.l++:tally.mixed++}
+ $("#aTally").innerHTML=`${tally.s+tally.l+tally.mixed}<span class="note" style="font-size:13px;font-weight:600;display:block">${tally.s} short · ${tally.l} long${tally.mixed?` · ${tally.mixed} undecided`:""}</span>`;
+}
+function aChart(){const S=aState,box=$("#afig").getBoundingClientRect(),w=box.width,h=box.height,m={l:40,r:14,t:10,b:26};
+ const X=t=>m.l+t/AN.T*(w-m.l-m.r),Y=v=>m.t+(1-v)*(h-m.t-m.b);let g="";
+ [0,.5,1].forEach(v=>g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css("--line")}" ${v===.5?'stroke-dasharray="5 4"':""}/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${css("--mute")}">${v*100}%</text>`);
+ g+=`<text x="${m.l}" y="${h-6}" font-size="12" fill="${css("--mute")}">step 0</text><text x="${w-m.r}" y="${h-6}" text-anchor="end" font-size="12" fill="${css("--mute")}">step ${AN.T}</text>`;
+ if(S.hist.length)g+=`<path d="${S.hist.map((v,i)=>`${i?"L":"M"}${X(i+1).toFixed(1)} ${Y(v).toFixed(1)}`).join("")}" fill="none" stroke="${css("--green")}" stroke-width="2.5"/>`;
+ $("#achart").setAttribute("viewBox",`0 0 ${w} ${h}`);$("#achart").innerHTML=g}
+function aRun(){if(aTimer){clearInterval(aTimer);aTimer=null;$("#aRun").textContent="Run";return}
+ if(aState.t>=AN.T)return;$("#aRun").textContent="Pause";
+ const fast=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ aTimer=setInterval(()=>{let ok=true;for(let i=0;i<(fast?AN.T:2);i++)ok=aStep()&&ok;aDraw();aChart();if(!ok||aState.t>=AN.T){clearInterval(aTimer);aTimer=null;$("#aRun").textContent="Run";$("#aRun").disabled=true}},fast?0:40)}
+$("#aRun").onclick=aRun;
+$("#aNew").onclick=()=>{clearInterval(aTimer);aTimer=null;$("#aRun").textContent="Run";$("#aRun").disabled=false;aSeed++;aInit()};
+new ResizeObserver(()=>aChart()).observe($("#afig"));aInit();
+
+/* ---------- PING-PONG ---------- */
+const TK=["Tower 112 has no power","Tower 112 antenna is damaged","tower 112 has no power","Generator at the depot has a power fault"];
+let TI=0,FIX=false,PI=0,ROUTE=[];
+$("#tk").innerHTML=TK.map((t,i)=>`<button class="btn${i===0?" on":""}" data-t="${i}">${esc(t)}</button>`).join("");
+function ppRun(){const t=TK[TI],H=+$("#hl").value;const net=x=>x.includes("power")?"dispatch":"done";const dis=x=>FIX?"done":(x.includes("Tower")?"network":"done");
+ const A={network:net,dispatch:dis};let who="network",hops=0;const r=[];while(who!=="done"&&hops<H){const nxt=A[who](t);r.push([who,nxt]);who=nxt;hops++}
+ return {r,hit:who!=="done",hops}}
+function ppCode(){const t=TK[TI],H=+$("#hl").value;
+ const lines=[`ticket = "${t}"`,"","def network(t):",`    return "dispatch" if "power" in t else "done"`,"","def dispatch(t):",FIX?`    return "done"   # send a technician, then done`:`    return "network" if "Tower" in t else "done"`,"",`agents = {"network": network, "dispatch": dispatch}`,`who, hops = "network", 0`,`while who != "done" and hops < ${H}:`,`    nxt = agents[who](ticket)`,`    print(f"{who} -> {nxt}")`,`    who, hops = nxt, hops + 1`,`print("stopped after", hops, "hops")`];
+ $("#pCode").innerHTML=lines.map((l,i)=>i===6||i===0?`<span class="hl">${esc(l)}</span>`:esc(l)).join("\n")}
+function pp(){ppCode();const {r,hit,hops}=ppRun();$("#hlv").textContent=$("#hl").value;
+ const shown=r.slice(0,PI),done=PI>=r.length;
+ let out=shown.map(([a,b],i)=>i===PI-1&&!done?`<span class="new">${a} -> ${b}</span>`:`${a} -> ${b}`);
+ if(done)out.push(`<span class="${hit?"bad":"win"}">stopped after ${hops} hops</span>`);
+ $("#pOut").innerHTML=out.join("\n")||'<span class="dim">$ python pingpong.py</span>';
+ // diagram
+ const cnt={network:0,dispatch:0};shown.forEach(([a])=>cnt[a]++);const cur=shown[shown.length-1];
+ const C={b:css("--blue"),r:css("--red"),g:css("--green"),i:css("--ink"),m:css("--mute"),bg:css("--bg"),line:css("--line"),y:css("--yellow")};
+ const loop=cnt.network>1||cnt.dispatch>1;
+ const node=(x,n)=>{const act=cur&&cur[1]===n;return `<rect x="${x-70}" y="55" width="140" height="48" rx="12" fill="${act?`color-mix(in srgb,${C.y} 20%,${C.bg})`:C.bg}" stroke="${C.b}" stroke-width="${act?4:2.5}"/><text x="${x}" y="85" text-anchor="middle" font-size="16" font-weight="700" fill="${C.i}">${n}</text><text x="${x}" y="125" text-anchor="middle" font-size="13" font-weight="600" fill="${cnt[n]>1?C.r:C.m}">held it ${cnt[n]} time${cnt[n]===1?"":"s"}</text>`};
+ const hot=(a,b)=>cur&&cur[0]===a&&cur[1]===b;
+ let g=`<defs>${["m","i","r","g"].map(k=>`<marker id="pm${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${{m:C.line,i:C.i,r:C.r,g:C.g}[k]}"/></marker>`).join("")}</defs>`;
+ g+=`<path d="M190 66 C 250 30, 310 30, 370 66" fill="none" stroke="${hot("network","dispatch")?C.i:C.line}" stroke-width="${hot("network","dispatch")?3:2}" marker-end="url(#pm${hot("network","dispatch")?"i":"m"})"/><text x="280" y="30" text-anchor="middle" font-size="12.5" font-weight="600" fill="${C.m}">"power"? dispatch's job</text>`;
+ if(!FIX)g+=`<path d="M370 94 C 310 132, 250 132, 190 94" fill="none" stroke="${hot("dispatch","network")?C.r:C.line}" stroke-width="${hot("dispatch","network")?3:2}" stroke-dasharray="6 5" marker-end="url(#pm${hot("dispatch","network")?"r":"m"})"/><text x="280" y="150" text-anchor="middle" font-size="12.5" font-weight="600" fill="${C.m}">"Tower"? network must double-check</text>`;
+ g+=`<rect x="232" y="160" width="96" height="26" rx="13" fill="${C.bg}" stroke="${C.g}" stroke-width="2"/><text x="280" y="178" text-anchor="middle" font-size="13" font-weight="700" fill="${C.i}">done</text>`;
+ const toDone=cur&&cur[1]==="done";if(toDone){const x=cur[0]==="network"?120:440;g+=`<path d="M${x} 103 Q ${x} 173 ${x<280?232:328} 173" fill="none" stroke="${C.g}" stroke-width="3" marker-end="url(#pmg)"/>`}
+ g+=node(120,"network")+node(440,"dispatch");
+ $("#ppsvg").innerHTML=g;
+ let say;
+ if(PI===0)say="Press <b>Next hop</b> to hand the ticket to network.";
+ else if(!done)say=loop?`Ping-pong: hop ${PI}. Each agent is following its own rule exactly. Neither rule is wrong; together they loop.`:cur[1]==="done"?"This agent's rule says it's finished.":`${cur[0]} hands the ticket to ${cur[1]}.`;
+ else if(hit)say=`The hop limit stopped the run after ${hops} hops. The ticket never reached <code>done</code>. With LLM agents, each of those hops was a paid call. Try <b>the fix</b> for dispatch's rule.`;
+ else if(FIX&&TI!==1)say=`Finished in ${hops} hops. Changing dispatch's rule removed the loop for every ticket. That's the real fix, and the hop limit is now only a safety net.`;
+ else if(TI===2)say=`No loop, only because "tower" has a small t and <code>"Tower" in t</code> is case-sensitive. The bad rules are still there, waiting for the next ticket written with a capital T. An LLM reading a prompt is less exact than this, so the same thing shows up as a loop on some runs and not others.`;
+ else if(TI===1)say=`No loop: there's no "power" in this ticket, so network says done straight away. The bad rules only bite when an input matches both.`;
+ else say=`No loop: the ticket mentions power but not "Tower", so dispatch's rule doesn't fire. Same rules, different input, different behaviour.`;
+ $("#pSay").innerHTML=say;$("#pNext").disabled=done;$("#pAll").disabled=done;
+}
+function ppReset(){PI=0;pp()}
+$("#tk").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;TI=+b.dataset.t;document.querySelectorAll("#tk .btn").forEach(x=>x.classList.toggle("on",x===b));ppReset()});
+$("#dr").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;FIX=b.dataset.r==="fix";document.querySelectorAll("#dr .btn").forEach(x=>x.classList.toggle("on",x===b));ppReset()});
+$("#hl").addEventListener("input",ppReset);$("#pReset").onclick=ppReset;
+$("#pNext").onclick=()=>{const n=ppRun().r.length;if(PI<n)PI++;pp()};$("#pAll").onclick=()=>{PI=ppRun().r.length;pp()};pp();
+
+/* ---------- SPOT ---------- */
+const FAIL={pp:"Ping-pong",spawn:"Runaway spawning",chat:"Chatter",echo:"Echo"};
+const SQ=[
+ [`lead     : task "Is Tower 112 back up?"
+lead     : starting helper 1 of 40: check tower 112 alarms
+lead     : starting helper 2 of 40: check tower 112 alarms
+...
+lead     : starting helper 40 of 40: check tower 112 alarms`,"spawn","A one-line yes-or-no question got forty helpers. Nothing in the lead's prompt said how much effort a task deserves. Anthropic saw the same thing: 50 subagents for simple queries."],
+ [`network  : cause is a fibre cut on ring JHB-S2
+dispatch : agreed, fibre cut. Sending the fibre technician.
+comms    : as the team confirmed, a fibre cut. SMS drafted.
+# incident report: "Fibre ring JHB-S2 is healthy."`,"echo","One wrong note, and everyone after it treats it as fact. Each agreement makes the next one more confident. The incident report says the fibre ring is healthy."],
+ [`comms    -> all : starting the SMS draft
+network  -> all : noted, still checking towers
+dispatch -> all : noted, standing by
+comms    -> all : SMS draft 20% done
+network  -> all : noted
+dispatch -> all : noted, still standing by`,"chat","Every agent was told to keep the others informed, so they spend their calls on updates instead of work. Anthropic calls it agents distracting each other with excessive updates."],
+ [`dispatch -> network  : tower mentioned, please double-check
+network  -> dispatch : power fault, that's dispatch's job
+dispatch -> network  : tower mentioned, please double-check
+network  -> dispatch : power fault, that's dispatch's job`,"pp","Each agent's rule says the job belongs to the other one. It's Lab 2's bad rule, word for word."]];
+const SA={};
+function spot(){$("#sq").innerHTML=SQ.map(([log,best,fb],i)=>{const a=SA[i];return `<div class="qcard${a?" done":""}"><pre>${esc(log)}</pre><div class="btns sm">${Object.keys(FAIL).map(k=>`<button class="btn${a===k?(k===best?" ok":" no"):""}${a&&a!==k&&k===best?" ok":""}" data-i="${i}" data-k="${k}">${FAIL[k]}</button>`).join("")}</div><div class="fb">${a?fb:""}</div></div>`}).join("");
+ const n=Object.keys(SA).length,r=Object.entries(SA).filter(([i,a])=>SQ[i][1]===a).length;$("#sScore").textContent=n?`${n} of 4 answered, ${r} right.`:"0 of 4 answered."}
+$("#sq").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;SA[b.dataset.i]=b.dataset.k;spot()});spot();
+
+/* ---------- GUARD ---------- */
+const GR={hop:["Hop limit","MAX_HOPS in Lab 2"],dl:["Deadline","the bid deadline in Lab 1"],bud:["Token or cost budget","the usage line every lab prints"],sup:["Supervisor","the supervisor design in Lab 2"],log:["Log every message","the printed messages in every lab"]};
+const RANK={stop:3,cap:2,see:1,none:0};
+const COV={
+ pp:{hop:["stop","The hop limit ends the loop after a fixed number of handoffs, as MAX_HOPS = 8 did in Lab 2."],dl:["cap","A time limit ends the run eventually, but the agents loop until it does."],bud:["cap","The run stops when the money runs out, after paying for the loop."],sup:["stop","One agent decides every next step, so two workers can't bounce work between themselves. In Lab 2 the supervisor finished even with the bad rule."],log:["see","The printed route shows network, dispatch, network, dispatch..."]},
+ spawn:{hop:["none",""],dl:["cap","Helpers that are still running when time is up get cut off."],bud:["cap","Forty helpers burn the budget fast, and the run stops when it's spent."],sup:["none","A supervisor doesn't prevent this and can cause it: Anthropic's 50 subagents came from the lead agent."],log:["see","The log shows how many helpers started."]},
+ chat:{hop:["none",""],dl:["cap","Time spent chatting runs into the deadline."],bud:["cap","Every update is a paid call, so a budget caps the chatter."],sup:["stop","Workers report to the supervisor only, so there's no everyone-to-everyone channel to flood."],log:["see","The log fills up with 'noted' messages."]},
+ echo:{hop:["none",""],dl:["none",""],bud:["none",""],sup:["none","The supervisor reads the same wrong note and believes it too."],log:["see","You can trace the wrong fact back to the agent that first wrote it, after the fact."]}};
+const ON=new Set(["hop"]);
+function guard(){
+ $("#gc").innerHTML=Object.entries(GR).map(([k,[n]])=>`<button class="chip${ON.has(k)?" on":""}" data-g="${k}">${ON.has(k)?"✓ ":""}${n}</button>`).join("");
+ const LBL={stop:"stops it",cap:"caps the damage",see:"you can see it",none:"not covered"};
+ let worst=[];
+ $("#gf").innerHTML=Object.entries(FAIL).map(([f,name])=>{let best="none",by=[];ON.forEach(g=>{const [lv,why]=COV[f][g];if(RANK[lv]>RANK[best]){best=lv;by=[[g,why]]}else if(lv===best&&lv!=="none")by.push([g,why])});
+  if(best==="none"||best==="see")worst.push(name);
+  const why=by.length?by.map(([g,w])=>`<b>${GR[g][0]}</b> (${GR[g][1]}): ${w}`).join("<br>"):`<span class="note">None of the guardrails you picked help with this one.</span>`;
+  return `<div class="frow"><span class="st ${best}">${LBL[best]}</span><span><b>${name}</b><span class="note" style="display:block">${why}</span></span></div>`}).join("");
+ $("#gSay").innerHTML=ON.size===0?"Switch on at least one guardrail.":worst.length===1&&worst[0]==="Echo"?"That's as good as it gets with this list. Echo still isn't stopped: you'd need a check that compares notes against the source data, such as the incident report.":`Still exposed: <b>${worst.join(", ")}</b>. Try adding more guardrails.`;
+}
+$("#gc").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const k=b.dataset.g;ON.has(k)?ON.delete(k):ON.add(k);guard()});guard();
+
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{aDraw();aChart();pp()});
+</script>
+</body>
+</html>

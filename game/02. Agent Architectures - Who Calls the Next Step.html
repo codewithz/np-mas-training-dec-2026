@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Who Calls the Next Step</title>
+<style>
+/* VOICE everyday learning, for Java developers meeting agent architectures on Day 1
+   IDEA the same 2 a.m. outage, routed three ways: a boss, a relay, a boss of small teams
+   PICTURE a live routing board with the incident folder moving between desks, plus the lab's own terminal lines
+   COLOUR white ground, ink green-black; yellow = supervisor/lead (the one who decides), blue = workers, green = done, red = cost/risk
+   TYPE Segoe UI / system sans only, Consolas for console output (works offline on Windows VMs)
+   LAYOUT how-to-read box first, then the widget; story left, widget right on a laptop; stacked on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1412);--panel:light-dark(#f2f6f3,#162019);--line:light-dark(#d3ddd6,#2c3a33);
+--ink:light-dark(#11201a,#e4ede7);--mute:light-dark(#4c5d55,#9db0a6);
+--blue:light-dark(#1b5fd0,#86b4ff);--yellow:light-dark(#a87b00,#f2c14e);--green:light-dark(#0a7a50,#4fd39a);--red:light-dark(#c42d38,#ff6f7b);--gold:light-dark(#a87b00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0 0 .8em}
+button{font:inherit;cursor:pointer}
+code,pre{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+code{font-size:.9em}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.hero{position:relative;background:#121a2b;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero svg{display:block;width:100%;height:clamp(300px,36vw,400px)}
+.hero .ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(18px,3vw,40px));padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.hero h1{font-size:clamp(34px,5.4vw,60px);max-width:13ch;text-shadow:0 2px 14px #0008}
+.hero p{max-width:36ch;font-size:17px;text-shadow:0 1px 8px #000a}
+@media(max-width:760px){.hero{display:flex;flex-direction:column}.hero .ttl{order:-1;position:static;padding-top:calc(env(safe-area-inset-top,0px) + 22px)}.hero svg{height:auto;aspect-ratio:1200/400}}
+nav.ch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px max(5vw,16px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.ch a{display:inline-block;color:var(--ink);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px;margin-right:4px}
+nav.ch a:hover{background:var(--panel)}
+.ch-grid{display:grid;gap:clamp(20px,3vw,44px);align-items:start}
+@media(min-width:900px){.ch-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.kicker{color:var(--mute);font-size:15px;margin-bottom:6px}
+.story p{max-width:64ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.read{border:1.5px solid var(--blue);border-radius:12px;padding:12px 16px;margin:0 0 14px;background:color-mix(in srgb,var(--blue) 6%,var(--bg));font-size:15px}
+.read h4{margin:0 0 6px;font-size:16px;color:var(--blue)}
+.read ul{margin:4px 0 0;padding-left:20px}
+.read li{margin:3px 0}
+.note{font-size:15px;color:var(--mute)}
+.callout{border-radius:12px;padding:12px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bg));margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.btn{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tog{display:flex;align-items:flex-start;gap:10px;font-size:15px;margin:8px 0;cursor:pointer}
+.tog input{width:20px;height:20px;margin-top:2px;accent-color:var(--ink);flex:none}
+.start{display:grid;gap:14px}
+@media(min-width:900px){.start{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.start ol{margin:0;padding-left:22px}
+.start li{margin:6px 0}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px}
+/* board */
+.board{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+.board svg{display:block;width:100%;height:auto}
+.board svg text{font-family:inherit}
+.nd rect{fill:var(--bg);stroke-width:2.5}
+.nd text{fill:var(--ink);font-weight:700;font-size:15px}
+.nd.w rect{stroke:var(--blue)}
+.nd.s rect{stroke:var(--yellow);stroke-dasharray:6 4}
+.nd.d rect{stroke:var(--green)}
+.nd.act rect{stroke-width:4;fill:color-mix(in srgb,var(--yellow) 18%,var(--bg))}
+.nd .cnt{font-size:12px;font-weight:600;fill:var(--mute)}
+.ed{stroke:var(--line);stroke-width:2;fill:none}
+.ed.hot{stroke:var(--ink);stroke-width:3}
+.team{fill:none;stroke:var(--mute);stroke-dasharray:3 4;stroke-width:1.5}
+.teamlab{fill:var(--mute);font-size:12.5px;font-weight:600}
+#folder{transition:transform .5s ease}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:10px;margin:12px 0 0}
+.fig1{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.fig1 .l{font-size:14px;color:var(--mute)}
+.fig1 .v{font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+pre.out{background:#0f1512;color:#d8e6dd;border-radius:10px;padding:12px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:10px 0 0;white-space:pre;min-height:150px}
+pre.out .new{color:#ffe28a}
+pre.out .bad{color:#ff8f98}
+pre.out .dim{color:#8aa197}
+.say{min-height:3em;margin:10px 0 0}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:2px}
+.tag.real{background:color-mix(in srgb,var(--green) 16%,var(--bg));color:var(--green)}
+.tag.ill{background:color-mix(in srgb,var(--gold) 20%,var(--bg));color:var(--gold)}
+/* chart */
+.fig{position:relative;height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-family:inherit}
+.ctl{display:grid;gap:4px;margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+/* quiz */
+.qz{display:grid;gap:12px}
+.qcard{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.qcard p{margin:0 0 8px}
+.qcard .btns .btn{min-height:40px;padding:6px 12px}
+.qcard .fb{font-size:15px;margin-top:8px;display:none}
+.qcard.done .fb{display:block}
+.btn.ok{border-color:var(--green);color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green);font-weight:700}
+.btn.no{border-color:var(--red);color:var(--red)}
+/* then/now */
+.tn2{display:grid;gap:12px}
+.msg{background:#0f1512;color:#d8e6dd;border-radius:10px;padding:12px;font-size:13px;line-height:1.7;white-space:pre;overflow-x:auto}
+.msg span[data-f]{border-radius:4px;padding:0 2px;cursor:pointer;transition:background .2s}
+.msg span[data-f].hi{background:#5a4a12;color:#ffe28a}
+.fields{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ideas{display:grid;gap:8px;margin-top:14px}
+.idea{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:15px}
+.idea .arr{color:var(--mute);font-weight:700}
+.idea b{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
+.moral{background:var(--ink);color:var(--bg)}
+.moral h2{color:var(--bg)}
+.cheat{display:grid;gap:14px}
+@media(min-width:760px){.cheat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cheat div{border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:12px;padding:14px}
+@media(max-width:600px){.idea{grid-template-columns:minmax(0,1fr)}.idea .arr{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-label="Three small agent teams drawn as glowing diagrams: one boss with four workers, a relay chain, and a boss over two small teams">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1424"/><stop offset="1" stop-color="#25304d"/></linearGradient></defs>
+    <rect width="1200" height="400" fill="url(#sk)"/>
+    <g id="stars" fill="#fff"></g>
+    <g id="mini" font-family="Segoe UI,system-ui,sans-serif"></g>
+  </svg>
+  <div class="ttl">
+    <h1>Who Calls the Next Step</h1>
+    <p>Supervisor, swarm or hybrid: the same outage, routed three ways.</p>
+  </div>
+</header>
+
+<nav class="ch" aria-label="Sections">
+  <a href="#start">Start here</a><a href="#route">Route one outage</a><a href="#grow">Calls as the team grows</a><a href="#pick">Pick the design</a><a href="#then">JADE then, LLMs now</a><a href="#moral">Cheat sheet</a>
+</nav>
+
+<section class="band" id="start" style="padding-bottom:0"><div class="in"><div class="panel">
+  <h2 style="font-size:clamp(24px,3vw,32px)">Start here</h2>
+  <p style="max-width:80ch">Once you have several agents, somebody has to decide who works next. A <b>supervisor</b> design gives that job to one boss agent. A <b>swarm</b> lets each agent hand the work straight to the next one. A <b>hybrid</b> puts a boss over small teams that sort themselves out. This page runs the Lab 2 outage through all three.</p>
+  <div class="start">
+    <div>
+      <h3>Go through the page in this order</h3>
+      <ol>
+        <li><b>Route one outage</b>: step through each design and watch the LLM calls add up. Then switch on the bad rule and the slow supervisor.</li>
+        <li><b>Calls as the team grows</b>: drag the team size and see which design gets expensive.</li>
+        <li><b>Pick the design</b>: five telecom jobs, you choose.</li>
+        <li><b>JADE then, LLMs now</b>: click a field in a 2000s agent message and find it in today's lab code.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>The colours, everywhere on this page</h3>
+      <div class="key">
+        <span class="dot" style="background:var(--yellow)"></span><span><b style="color:var(--yellow)">Yellow, dashed</b> = the agent that decides who goes next (supervisor or lead)</span>
+        <span class="dot" style="background:var(--blue)"></span><span><b style="color:var(--blue)">Blue</b> = worker agents: triage, network, dispatch, comms</span>
+        <span class="dot" style="background:var(--green)"></span><span><b style="color:var(--green)">Green</b> = finished</span>
+        <span class="dot" style="background:var(--red)"></span><span><b style="color:var(--red)">Red</b> = cost, a loop, or a failure</span>
+      </div>
+      <p class="note" style="margin-top:10px">Numbers tagged <span class="tag real">from the lab</span> are copied from <code>compare.py --solution</code> in offline mode. Numbers tagged <span class="tag ill">illustrative</span> are a model to make a point, and the page says so.</p>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- ROUTE -->
+<section class="band" id="route"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Same incident, three designs</div>
+    <h2>Route one outage</h2>
+    <p>02:10, load-shedding stage 4. Forty towers lose mains power and twelve go offline, including Tower 112 in Soweto and Tower 87 in Lenasia. Four agents need to work once each: <b>triage</b> sizes up the complaints, <b>network</b> finds the cause, <b>dispatch</b> sends a technician and <b>comms</b> writes the customer SMS.</p>
+    <p>In the <b>supervisor</b> design a boss agent makes an LLM call before every worker, and once more to say FINISH. In the <b>swarm</b> each worker picks the next worker as part of its own answer, so there's no extra call. The <b>hybrid</b> lead only assigns whole teams.</p>
+    <div class="callout"><b>Try the two switches.</b> Lab 2's bad rule gives network and dispatch one rule each that sounds sensible alone: "power problems are dispatch's job" and "double-check towers before sending anyone". Together they bounce the incident back and forth. The slow supervisor shows the other side: one busy boss holds up everyone.</div>
+    <p class="note" style="margin-top:12px">Offline mode waits 0.4 s per LLM call, which is where the lab's seconds come from. Lab 2 builds the supervisor and the swarm. The hybrid isn't in the lab, so its run is illustrative.</p>
+  </div>
+  <div>
+    <div class="read"><h4>How to read the board</h4><ul>
+      <li>Each box is an agent. The <b>yellow folder</b> is the incident: it sits on whoever is working now. Dark lines are the routes this design allows.</li>
+      <li>The small number under each worker counts its turns. In a healthy run every worker shows 1.</li>
+      <li>The dark box below is the lab terminal, in the same format <code>compare.py</code> prints. The newest line is yellow, and loop lines are red.</li>
+      <li>The four tiles count LLM calls, worker turns, offline seconds and tokens. Watch the calls tile: that's the price of the design.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="seg" id="design">
+        <button class="btn on" data-d="sup">Supervisor</button><button class="btn" data-d="swarm">Swarm</button><button class="btn" data-d="hyb">Hybrid</button>
+      </div>
+      <label class="tog"><input type="checkbox" id="bad"><span>Add Lab 2's bad rule (<code>--bad-rule</code>)</span></label>
+      <label class="tog"><input type="checkbox" id="slow"><span>Slow supervisor: its calls take 2.0 s instead of 0.4 s <span class="tag ill">illustrative</span></span></label>
+      <div class="btns" style="margin-top:6px">
+        <button class="btn" id="rReset">Reset</button><button class="btn pri" id="rNext">Next step ▶</button><button class="btn" id="rPlay">Play to the end</button>
+      </div>
+      <div class="board"><svg id="bsvg" viewBox="0 0 640 330" role="img" aria-label="Routing board"></svg></div>
+      <p class="say" id="rSay"></p>
+      <div class="figs">
+        <div class="fig1"><div class="l">LLM calls</div><div class="v" id="fCalls">0</div></div>
+        <div class="fig1"><div class="l">Worker turns</div><div class="v" id="fHops">0</div></div>
+        <div class="fig1"><div class="l">Offline seconds</div><div class="v" id="fSec">0.0</div></div>
+        <div class="fig1"><div class="l">Tokens</div><div class="v" id="fTok">–</div></div>
+      </div>
+      <pre class="out" id="rOut"></pre>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- GROW -->
+<section class="band" id="grow"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Why the supervisor gets expensive</div>
+    <h2>Calls as the team grows</h2>
+    <p>With four workers the lab's supervisor made <b>9</b> LLM calls and the swarm made <b>4</b>. That gap isn't a one-off. A supervisor pays one decision call per worker turn, plus one to finish. The swarm pays nothing extra, as long as nobody loops.</p>
+    <p>A hybrid lead only decides between teams, so its extra calls grow with the number of teams, not the number of agents.</p>
+    <div class="callout"><b>The swarm line is the best case.</b> With a loop like the bad rule, a swarm keeps calling until the hop limit stops it. In Lab 2 that limit is <code>MAX_HOPS = 8</code>.</div>
+  </div>
+  <div>
+    <div class="read"><h4>How to read the chart</h4><ul>
+      <li>Along the bottom: how many worker agents the incident needs. Up the side: LLM calls to get them all through once.</li>
+      <li><b style="color:var(--yellow)">Yellow</b> is the supervisor (2 × workers + 1). <b style="color:var(--blue)">Blue</b> is the swarm (one call per worker). <b style="color:var(--green)">Green</b> is a hybrid (workers + teams + 1).</li>
+      <li>The dashed line marks the team size you choose with the slider, and the tiles give the three numbers there. At 4 workers they match the board above.</li>
+      <li>The red band is where a looping swarm can end up. Drag the second slider to set the hop limit and watch the band move.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="ctl"><label for="nW"><span>Worker agents</span><b id="nWv">4</b></label><input type="range" id="nW" min="2" max="12" value="4"></div>
+      <div class="ctl"><label for="tS"><span>Agents per hybrid team</span><b id="tSv">2</b></label><input type="range" id="tS" min="2" max="6" value="2"></div>
+      <div class="ctl"><label for="hL"><span>Swarm hop limit</span><b id="hLv">8</b></label><input type="range" id="hL" min="4" max="30" value="8"></div>
+      <div class="fig" id="gfig"><svg id="gsvg" aria-label="LLM calls against number of workers for three designs"></svg></div>
+      <div class="figs" id="gtiles"></div>
+    </div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- PICK -->
+<section class="band" id="pick"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">No design wins everywhere</div>
+    <h2>Pick the design</h2>
+    <p>The page's table boils down to three questions. Do you need one place to see and explain every routing decision? Does each worker clearly know who should go next? Is the team big enough to split into smaller teams?</p>
+    <p>Answer each job on the right, then read why. Some have a close second, and the feedback says what it would cost you.</p>
+    <p class="note" id="score">0 of 5 answered.</p>
+  </div>
+  <div>
+    <div class="read"><h4>How to read the cards</h4><ul>
+      <li>Each card is a real kind of telecom job. Tap the design you'd use.</li>
+      <li>The best fit turns green, a weaker choice turns red, and the reason appears under the card. You can change your answer.</li>
+    </ul></div>
+    <div class="qz" id="quiz"></div>
+  </div>
+</div></section>
+<hr class="sep">
+
+<!-- THEN -->
+<section class="band" id="then"><div class="in ch-grid">
+  <div class="story">
+    <div class="kicker">Multi-agent systems before LLMs</div>
+    <h2>JADE then, LLMs now</h2>
+    <p>In the late 1990s FIPA published standards for how software agents talk, including the FIPA-ACL message format. <b>JADE</b>, a Java framework from Telecom Italia's research lab, had its first free release in 2000. Its agents were Java objects that sent FIPA-ACL messages through a platform with a directory of who offers which service. <b>SPADE</b> is a newer Python framework on the same ideas, with agents that talk over XMPP, the chat protocol.</p>
+    <p>Those agents ran rules a programmer wrote. Today the LLM does the reasoning inside each agent, and LangGraph does the wiring. The message shape barely changed.</p>
+    <p class="note">The left message is a simplified FIPA-ACL message in the text form JADE prints. The right is the Lab 0 note from <code>common\messages.py</code>.</p>
+  </div>
+  <div>
+    <div class="read"><h4>How to read the two messages</h4><ul>
+      <li>Both messages carry the same triage note for Tower 112.</li>
+      <li>Tap a field name in the row of buttons, or a highlighted part of either message. The same field lights up on both sides.</li>
+      <li>Underneath, each row pairs a classic idea with where you meet it in this course.</li>
+    </ul></div>
+    <div class="panel">
+      <div class="fields" id="fbtn"></div>
+      <div class="tn2">
+        <div><div class="note" style="margin-bottom:4px"><b>Then:</b> FIPA-ACL, as in JADE</div><div class="msg" id="mThen"></div></div>
+        <div><div class="note" style="margin-bottom:4px"><b>Now:</b> AgentMessage in the labs</div><div class="msg" id="mNow"></div></div>
+      </div>
+      <p class="say" id="fSay"></p>
+      <div class="ideas" id="ideas"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band moral" id="moral"><div class="in">
+  <h2>What to take into Lab 2</h2>
+  <div class="cheat">
+    <div><h3>Supervisor</h3>One agent picks every next step. Easy to follow and debug, one LLM call extra per step, and the boss is the bottleneck. Lab 2: 9 calls, 3.6 s offline.</div>
+    <div><h3>Swarm</h3>Each agent picks who goes next. Fewer calls and no boss to wait for, but nobody owns the route, so it can loop. Lab 2: 4 calls, or 8 and a hop-limit stop with the bad rule.</div>
+    <div><h3>Hybrid</h3>A lead assigns teams, and agents sort themselves out inside a team. Most real systems end up here. The same ideas run back to JADE and FIPA-ACL: one job per agent and typed messages.</div>
+  </div>
+</div></section>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* hero: three mini diagrams */
+{let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;let st="";for(let i=0;i<80;i++)st+=`<circle cx="${(r()*1200)|0}" cy="${(r()*400)|0}" r="${(r()*1.4+.4).toFixed(1)}" opacity="${(r()*.5+.15).toFixed(2)}"/>`;$("#stars").innerHTML=st;
+ const Y="#f2c14e",B="#86b4ff",G="#4fd39a";
+ const n=(x,y,c,dash)=>`<circle cx="${x}" cy="${y}" r="13" fill="#121a2b" stroke="${c}" stroke-width="3" ${dash?'stroke-dasharray="5 4"':""}/>`;
+ const l=(a,b,c,d,o=.7)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#cdd6f0" stroke-width="2" opacity="${o}"/>`;
+ const t=(x,txt,c)=>`<text x="${x}" y="370" text-anchor="middle" font-size="17" font-weight="700" fill="${c}">${txt}</text>`;
+ let g="";
+ // supervisor
+ const sx=640,sy=230;[580,620,660,700].forEach(x=>g+=l(sx,sy,x,310));g+=n(sx,sy,Y,1);[580,620,660,700].forEach(x=>g+=n(x,310,B));g+=t(640,"supervisor",Y);
+ // swarm
+ const sw=[[790,300],[840,250],[900,290],[950,240]];for(let i=0;i<3;i++)g+=l(...sw[i],...sw[i+1]);g+=`<path d="M900 290 Q875 230 840 250" stroke="#ff6f7b" stroke-width="2" fill="none" stroke-dasharray="4 4"/>`;sw.forEach(p=>g+=n(...p,B));g+=t(870,"swarm",B);
+ // hybrid
+ const hx=1090,hy=215;g+=l(hx,hy,1050,265)+l(hx,hy,1130,265)+l(1050,265,1030,315)+l(1030,315,1070,315,.5)+l(1130,265,1110,315)+l(1110,315,1150,315,.5);
+ g+=n(hx,hy,Y,1)+n(1050,265,G)+n(1130,265,G)+n(1030,315,B)+n(1070,315,B)+n(1110,315,B)+n(1150,315,B);g+=t(1090,"hybrid",G);
+ $("#mini").innerHTML=g;}
+
+/* ---------- ROUTE ---------- */
+const NOTES={
+ triage:"About 3,000 customers in Soweto and Lenasia report no signal since 02:10.",
+ network:"12 towers are offline, including 112 and 87. Cause is power: batteries drained during load-shedding.",
+ dispatch:"Send the power technician with a generator to Tower 112 first, it serves the most customers.",
+ comms:"Load-shedding has knocked out some towers in your area. Our teams are on site restoring power."};
+const W=["triage","network","dispatch","comms"];
+const pad=(s,n)=>String(s).padEnd(n), lpad=(s,n)=>String(s).padStart(n);
+const wl=(w)=>`  ${pad(w,8)}: ${NOTES[w]}`;
+const supl=(nx,why)=>`  supervisor -> ${pad(nx,8)} (${why})`;
+const swl=(w,nx)=>`  ${pad(w,8)}: ${NOTES[w]}  [hands over to: ${nx}]`;
+// events: {at:node, from:node, boss:bool, line, say, cls}
+function supRun(){const ev=[];let prev="START";
+ for(const w of W){ev.push({at:"sup",from:prev,boss:1,line:supl(w,"next step in the playbook"),say:`The supervisor reads the notes so far and makes an LLM call to choose <b>${w}</b>.`});
+  ev.push({at:w,from:"sup",line:wl(w),say:`<b>${w}</b> does its job with one LLM call and reports back to the supervisor. Workers never talk to each other.`});prev=w}
+ ev.push({at:"sup",from:"comms",boss:1,line:supl("FINISH","all done"),say:"All four have worked, so the supervisor makes one more call to say FINISH."});
+ ev.push({at:"done",from:"sup",end:1,say:"Finished. Every route went through the supervisor, so one place holds every decision. It cost 9 LLM calls for 4 workers."});return ev}
+function swarmRun(bad){const ev=[];
+ if(!bad){const nx=["network","dispatch","comms","done"];let prev="START";
+  W.forEach((w,i)=>{ev.push({at:w,from:prev,line:swl(w,nx[i]),say:i===0?`Nobody is in charge, so the graph starts at <b>triage</b>. Its one LLM call writes the note <i>and</i> picks the next agent: <b>${nx[i]}</b>.`:`<b>${w}</b> works and hands over to <b>${nx[i]}</b> in the same call. No boss to ask, so no extra call.`});prev=w});
+  ev.push({at:"done",from:"comms",end:1,say:"Finished in 4 LLM calls, less than half the supervisor's 9. Nobody checked the route, though: it worked because each agent chose well."});return ev}
+ const seq=["triage","network","dispatch","network","dispatch","network","dispatch","network"];
+ const nxt=["network","dispatch","network","dispatch","network","dispatch","network","dispatch"];
+ seq.forEach((w,i)=>{const loop=i>=2;ev.push({at:w,from:i?seq[i-1]:"START",line:swl(w,nxt[i]),cls:loop?"bad":"",
+  say:i===0?"Triage works and hands over to network, as before.":i===1?"Network sees the word <i>power</i>. Its rule says power is dispatch's job, so it hands over to dispatch. Fine so far.":i===2?"Dispatch sees the word <i>tower</i>. Its rule says network must double-check the towers first, so it sends the incident <b>back</b> to network.":`Ping-pong. Each agent follows its own sensible rule and nobody sees the whole picture. Turn ${i+1} of 8.`})});
+ ev.push({at:"network",from:"network",line:"  !! hop limit of 8 reached, stopping the swarm",cls:"bad",stop:1,say:"The safety net in <code>swarm.py</code> stops the run at <code>MAX_HOPS = 8</code>. Comms never worked, so no customer got an SMS."});return ev}
+function hybRun(bad){const ev=[];const L=(t)=>`  lead       -> ${t}`;
+ ev.push({at:"sup",from:"START",boss:1,line:L("diagnose team (triage, network)"),say:"The lead makes one call and gives the first part of the job to the <b>diagnose team</b>."});
+ ev.push({at:"triage",from:"sup",line:swl("triage","network"),say:"Inside the team, agents hand off to each other like a swarm. Triage hands to network with no extra call."});
+ if(!bad){ev.push({at:"network",from:"triage",line:`  ${pad("network",8)}: ${NOTES.network}  [team done]`,say:"Network finishes, and the diagnose team reports back to the lead."});
+  ev.push({at:"sup",from:"network",boss:1,line:L("fix team (dispatch, comms)"),say:"One more lead call sends the <b>fix team</b> in."});
+  ev.push({at:"dispatch",from:"sup",line:swl("dispatch","comms"),say:"Dispatch hands to comms inside the fix team."});
+  ev.push({at:"comms",from:"dispatch",line:`  ${pad("comms",8)}: ${NOTES.comms}  [team done]`,say:"Comms writes the SMS and the fix team reports back."});
+  ev.push({at:"sup",from:"comms",boss:1,line:L("FINISH"),say:"The lead's third call says FINISH."});
+  ev.push({at:"done",from:"sup",end:1,say:"Finished in 7 calls: 4 workers plus 3 lead calls. That's between the swarm's 4 and the supervisor's 9."});return ev}
+ ev.push({at:"network",from:"triage",line:`  ${pad("network",8)}: ${NOTES.network}  [wants dispatch: not in my team, back to lead]`,cls:"bad",say:"Network's bad rule wants dispatch, but dispatch is in another team, so network can only report back. The team boundary blocks the bounce."});
+ ev.push({at:"sup",from:"network",boss:1,line:L("fix team (dispatch, comms)"),say:"The lead sees diagnosis is done and sends the fix team."});
+ ev.push({at:"dispatch",from:"sup",line:`  ${pad("dispatch",8)}: ${NOTES.dispatch}  [wants network: not in my team, back to lead]`,cls:"bad",say:"Dispatch's bad rule wants network. Network isn't in its team either, so the incident goes back to the lead."});
+ ev.push({at:"sup",from:"dispatch",boss:1,line:L("fix team, comms has not worked"),say:"The lead sees comms hasn't worked and sends the fix team back in, starting with comms."});
+ ev.push({at:"comms",from:"sup",line:`  ${pad("comms",8)}: ${NOTES.comms}  [team done]`,say:"Comms writes the SMS."});
+ ev.push({at:"sup",from:"comms",boss:1,line:L("FINISH"),say:"FINISH."});
+ ev.push({at:"done",from:"sup",end:1,say:"Finished in 8 calls. The bad rules cost two extra lead calls but couldn't loop, because each team could only hand off inside itself. In LangGraph that's the <code>destinations</code> list on each node."});return ev}
+
+// lab summary rows (compare.py --solution, MAS_MOCK=1)
+const LAB={sup:{0:{t:2113,c:0.00036,sec:3.6,all:"yes",out:"finished"},1:{t:2172,c:0.00036,sec:3.6,all:"yes",out:"finished"}},
+ swarm:{0:{t:992,c:0.00016,sec:1.6,all:"yes",out:"finished"},1:{t:2634,c:0.00039,sec:3.2,all:"NO",out:"STOPPED BY HOP LIMIT"}}};
+
+const WIDE={sup:[320,48],triage:[95,170],network:[245,170],dispatch:[395,170],comms:[545,170],done:[545,282],START:[60,282]};
+const NARROW={sup:[180,40],triage:[90,140],network:[270,140],dispatch:[90,250],comms:[270,250],done:[180,345],START:[22,196]};
+let POS=WIDE,NW=false;
+const HALF=id=>id==="done"?[62,18]:id==="START"?[18,10]:[62,22];
+function clip(a,b,gap){const [x1,y1]=POS[a],[x2,y2]=POS[b],[hw,hh]=HALF(a);const dx=x2-x1,dy=y2-y1;const t=Math.min(dx?(hw+gap)/Math.abs(dx):1e9,dy?(hh+gap)/Math.abs(dy):1e9);return [x1+dx*t,y1+dy*t]}
+let D="sup",EV=[],I=0,timer=null;
+function evs(){const bad=$("#bad").checked;return D==="sup"?supRun():D==="swarm"?swarmRun(bad):hybRun(bad)}
+function drawBoard(){
+ NW=$(".board").clientWidth<520;POS=NW?NARROW:WIDE;$("#bsvg").setAttribute("viewBox",NW?"0 0 360 380":"0 0 640 330");
+ const hasBoss=D!=="swarm";let g="";
+ // teams
+ if(D==="hyb"){g+=NW?`<rect class="team" x="16" y="106" width="328" height="74" rx="14"/><text class="teamlab" x="300" y="100" text-anchor="end">diagnose team</text><rect class="team" x="16" y="216" width="328" height="74" rx="14"/><text class="teamlab" x="300" y="210" text-anchor="end">fix team</text>`:`<rect class="team" x="22" y="128" width="296" height="86" rx="14"/><text class="teamlab" x="32" y="122">diagnose team</text><rect class="team" x="322" y="128" width="296" height="86" rx="14"/><text class="teamlab" x="332" y="122">fix team</text>`}
+ // edges
+ const E=[];
+ if(D==="sup"){W.forEach(w=>E.push(["sup",w]));E.push(["sup","done"])}
+ if(D==="swarm"){for(let i=0;i<3;i++)E.push([W[i],W[i+1]]);E.push(["dispatch","network","back"]);E.push(["comms","done"]);E.push(["START","triage"])}
+ if(D==="hyb"){E.push(["sup","triage"],["sup","dispatch"],["triage","network"],["dispatch","comms"],["sup","network","rep"],["sup","comms","rep"],["sup","done"])}
+ const cur=EV[I-1];
+ E.forEach(([a,b,k])=>{const [x1,y1]=POS[a],[x2,y2]=POS[b];const hot=cur&&((cur.from===a&&cur.at===b)||(cur.from===b&&cur.at===a));
+  let d;const [sx,sy]=clip(a,b,0),[ex,ey]=clip(b,a,3);
+  if(k==="back"){const [bx,by]=clip(a,b,0),[tx,ty]=clip(b,a,3);const mx=(x1+x2)/2,my=(y1+y2)/2,len=Math.hypot(x2-x1,y2-y1);const px=-(y2-y1)/len,py=(x2-x1)/len;const k2=1,o2=40;d=!NW?`M${x1-40} ${y1+24} Q${mx} ${y1+90} ${x2+40} ${y2+25}`:`M${bx+px*k2*10} ${by+py*k2*10} Q${mx+px*k2*o2} ${my+py*k2*o2} ${tx+px*k2*10} ${ty+py*k2*10}`}
+  else if(NW&&a==="sup"&&(b==="dispatch"||b==="comms")){const sgn=b==="dispatch"?-1:1;d=`M${x1+sgn*62} ${y1} C ${x1+sgn*176} ${y1}, ${x2+sgn*80} ${y2}, ${x2+sgn*65} ${y2}`}
+  else if(!NW&&a==="sup"&&b==="done")d=`M${x1+60} ${y1} C 620 48, 620 200, ${x2+40} ${y2-18}`;
+  else d=`M${sx} ${sy} L${ex} ${ey}`;
+
+
+  g+=`<path class="ed${hot?" hot":""}" d="${d}" ${k==="back"?`style="stroke:${hot?css("--red"):""};stroke-dasharray:6 5"`:""} marker-end="url(#ah${hot?"h":""})"/>`});
+ // counts
+ const cnt={};EV.slice(0,I).forEach(e=>{if(W.includes(e.at)&&!e.stop)cnt[e.at]=(cnt[e.at]||0)+1});
+ const node=(id,label,cls)=>{const [x,y]=POS[id];const act=cur&&cur.at===id&&!cur.end;return `<g class="nd ${cls}${act?" act":""}"><rect x="${x-62}" y="${y-22}" width="124" height="44" rx="10"/><text x="${x}" y="${y+5}" text-anchor="middle">${label}</text>${W.includes(id)?`<text class="cnt" x="${x}" y="${y+40}" text-anchor="middle" ${cnt[id]>1?`style="fill:${css("--red")}"`:""}>turns: ${cnt[id]||0}</text>`:""}</g>`};
+ if(hasBoss)g+=node("sup",D==="sup"?"supervisor":"lead","s");
+ W.forEach(w=>g+=node(w,w,"w"));
+ const fin=cur&&cur.end;g+=`<g class="nd d${fin?" act":""}"><rect x="${POS.done[0]-62}" y="${POS.done[1]-18}" width="124" height="36" rx="18"/><text x="${POS.done[0]}" y="${POS.done[1]+5}" text-anchor="middle">${cur&&cur.stop?"stopped":"done"}</text></g>`;
+ if(D==="swarm")g+=`<rect x="${POS.sup[0]-(NW?110:150)}" y="${POS.sup[1]-22}" width="${NW?220:300}" height="44" rx="10" fill="none" stroke="${css("--line")}" stroke-dasharray="4 5"/><text x="${POS.sup[0]}" y="${POS.sup[1]+5}" text-anchor="middle" style="fill:${css("--mute")};font-size:14px;font-weight:600">${NW?"no supervisor":"no supervisor: nobody owns the route"}</text>`;
+ if(D==="swarm")g+=`<text x="${POS.START[0]}" y="${POS.START[1]+5}" text-anchor="middle" style="fill:${css("--mute")};font-size:13px;font-weight:600">start</text>`;
+ // folder
+ let fp=cur?POS[cur.at]:(D==="swarm"?POS.START:POS.sup);if(cur&&cur.stop)fp=POS.done;
+ const fx=fp[0]+34,fy=fp[1]-40;
+ g+=`<g id="folder" style="transform:translate(${fx}px,${fy}px)"><path d="M0 4 h10 l3 3 h17 v17 h-30z" fill="${css("--yellow")}" stroke="${css("--ink")}" stroke-width="1.2"/></g>`;
+ $("#bsvg").innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${css("--line")}"/></marker><marker id="ahh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${css("--ink")}"/></marker></defs>`+g;
+}
+function render(){
+ const bad=$("#bad").checked,slow=$("#slow").checked,done=I>=EV.length;
+ const sh=EV.slice(0,I);let calls=0,hops=0,sec=0;
+ sh.forEach(e=>{if(e.line&&!e.stop){calls++;sec+=e.boss&&slow?2.0:0.4}if(W.includes(e.at)&&!e.stop)hops++});
+ $("#fCalls").textContent=calls;$("#fHops").textContent=hops;$("#fSec").textContent=sec.toFixed(1);
+ $("#fCalls").style.color=calls>4?css("--red"):"";
+ const lab=LAB[D]&&LAB[D][bad?1:0];
+ $("#fTok").textContent=done&&lab?lab.t.toLocaleString("en-US"):"–";
+ const hdr=D==="hyb"?"=== HYBRID ===  (illustrative, not in the lab)":`=== ${D==="sup"?"SUPERVISOR":"SWARM"} ===`;
+ let lines=[D==="hyb"?`<span class="dim"># no lab command: Lab 2 builds the supervisor and the swarm only</span>`:`<span class="dim">$ python lab2_supervisor_vs_swarm\\compare.py --solution${bad?" --bad-rule":""}</span>`,"",esc(hdr)];
+ sh.forEach((e,k)=>{if(!e.line)return;const c=k===I-1?"new":e.cls||"";lines.push(c?`<span class="${c}">${esc(e.line)}</span>`:esc(e.line))});
+ if(done&&lab&&!slow){const p=D==="sup"?"supervisor":"swarm";lines.push("",`${pad(p,12)}${lpad(lab.sec.toFixed(1),10)}${lpad(calls,11)}${lpad(lab.t,9)}${lpad(lab.c.toFixed(5),10)}  ${pad(lab.all,13)}  ${lab.out}`)}
+ if(done&&slow)lines.push("",`<span class="dim">(slow supervisor is illustrative: lab seconds would be ${D==="swarm"?"unchanged":"lower"})</span>`);
+ $("#rOut").innerHTML=lines.join("\n");
+ const cur=EV[I-1];$("#rSay").innerHTML=cur?cur.say:"Press <b>Next step</b> to start the run.";
+ $("#rNext").disabled=done;$("#rPlay").disabled=done;
+ drawBoard();
+}
+function reset(){clearInterval(timer);timer=null;EV=evs();I=0;render()}
+$("#design").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;D=b.dataset.d;document.querySelectorAll("#design .btn").forEach(x=>x.classList.toggle("on",x===b));reset()});
+$("#bad").addEventListener("change",reset);$("#slow").addEventListener("change",render);
+$("#rReset").addEventListener("click",reset);
+$("#rNext").addEventListener("click",()=>{clearInterval(timer);timer=null;if(I<EV.length){I++;render()}});
+$("#rPlay").addEventListener("click",()=>{clearInterval(timer);const fast=matchMedia("(prefers-reduced-motion:reduce)").matches;if(fast){I=EV.length;render();return}timer=setInterval(()=>{if(I>=EV.length){clearInterval(timer);timer=null;return}I++;render()},650)});
+reset();
+new ResizeObserver(()=>{const n=$(".board").clientWidth<520;if(n!==NW)drawBoard()}).observe($(".board"));
+
+/* ---------- GROW ---------- */
+const sup=n=>2*n+1,swm=n=>n,hyb=(n,t)=>n+Math.ceil(n/t)+1;
+function grow(){
+ const N=+$("#nW").value,T=+$("#tS").value,H=+$("#hL").value;$("#nWv").textContent=N;$("#tSv").textContent=T;$("#hLv").textContent=H;
+ const box=$("#gfig").getBoundingClientRect(),w=box.width,h=box.height,m={l:40,r:84,t:14,b:34};
+ const X=n=>m.l+(n-2)/10*(w-m.l-m.r),ymax=Math.max(30,H)+2,Y=v=>h-m.b-(v/ymax)*(h-m.t-m.b);
+ const ns=[];for(let n=2;n<=12;n++)ns.push(n);
+ const path=f=>ns.map((n,i)=>`${i?"L":"M"}${X(n).toFixed(1)} ${Y(f(n)).toFixed(1)}`).join("");
+ let g="";
+ for(let v=0;v<=ymax;v+=ymax>40?10:5){g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css("--line")}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${css("--mute")}">${v}</text>`}
+ ns.forEach(n=>{if(n%2===0)g+=`<text x="${X(n)}" y="${h-m.b+18}" text-anchor="middle" font-size="12" fill="${css("--mute")}">${n}</text>`});
+ g+=`<text x="${(m.l+w-m.r)/2}" y="${h-2}" text-anchor="middle" font-size="12.5" fill="${css("--mute")}">worker agents</text>`;
+ // loop band: from n (best) up to H (hop limit) -- a looping swarm burns calls until the limit
+ g+=`<path d="${path(swm)}${ns.slice().reverse().map(n=>`L${X(n).toFixed(1)} ${Y(Math.max(H,n)).toFixed(1)}`).join("")}Z" fill="${css("--red")}" opacity=".12"/>`;
+ g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(H)}" y2="${Y(H)}" stroke="${css("--red")}" stroke-dasharray="5 4"/><text x="${w-m.r+6}" y="${Y(H)+4}" font-size="12.5" font-weight="700" fill="${css("--red")}">hop limit</text>`;
+ [[sup,"--yellow","supervisor"],[swm,"--blue","swarm"],[n=>hyb(n,T),"--green","hybrid"]].forEach(([f,c,l])=>{g+=`<path d="${path(f)}" stroke="${css(c)}" stroke-width="3" fill="none"/><text x="${w-m.r+6}" y="${Y(f(12))+4}" font-size="12.5" font-weight="700" fill="${css(c)}">${l}</text>`;g+=`<circle cx="${X(N)}" cy="${Y(f(N))}" r="5" fill="${css(c)}"/>`});
+ g+=`<line x1="${X(N)}" x2="${X(N)}" y1="${m.t}" y2="${h-m.b}" stroke="${css("--ink")}" stroke-dasharray="3 4" opacity=".6"/>`;
+ $("#gsvg").setAttribute("viewBox",`0 0 ${w} ${h}`);$("#gsvg").innerHTML=g;
+ const teams=Math.ceil(N/T);
+ $("#gtiles").innerHTML=`<div class="fig1"><div class="l">Supervisor</div><div class="v" style="color:var(--yellow)">${sup(N)}</div><div class="note">${N} worker + ${N+1} boss calls</div></div><div class="fig1"><div class="l">Swarm, no loop</div><div class="v" style="color:var(--blue)">${swm(N)}</div><div class="note">${H<N?`hop limit ${H} is below ${N} workers: even a healthy run gets cut off`:`with a loop: up to ${H}`}</div></div><div class="fig1"><div class="l">Hybrid</div><div class="v" style="color:var(--green)">${hyb(N,T)}</div><div class="note">${teams} team${teams>1?"s":""}, ${teams+1} lead calls</div></div>`;
+}
+["#nW","#tS","#hL"].forEach(s=>$(s).addEventListener("input",grow));new ResizeObserver(grow).observe($("#gfig"));
+
+/* ---------- PICK ---------- */
+const QZ=[
+ ["A regulator may ask why a fault ticket went to a contractor and not in-house staff. Every routing decision has to be logged and explained.","sup",{sup:"Right. One agent makes every routing call, and its <code>reason</code> field is the audit trail, like the supervisor's lines in Lab 2.",swarm:"Each agent decides its own handoff, so the reasons are scattered across agents. You could log them, but there's no single decision-maker to explain.",hyb:"Workable, but routing inside each team isn't decided centrally. If every decision needs one owner, use a supervisor."}],
+ ["A customer chat moves from the billing agent to the tech-support agent when the problem turns out to be the network. The agent talking to the customer knows best when to pass them on.","swarm",{swarm:"Right. This is the handoff pattern: the current agent decides when to hand over, with no extra call to ask a boss.",sup:"Works, but every message waits for an extra supervisor call, which the customer feels as lag.",hyb:"Too much structure for two agents. A hybrid pays off with several teams."}],
+ ["A national storm: thirty agents across six regions, each region with its own network, dispatch and comms agents.","hyb",{hyb:"Right. A lead assigns regions, and agents inside a region hand off to each other. Thirty agents reporting to one boss would make it the bottleneck.",sup:"One supervisor deciding for thirty agents makes 61 calls for one pass, and its context fills up with everyone's notes.",swarm:"Thirty agents with nobody owning the route is a lot of room for ping-pong between regions."}],
+ ["A new kind of incident each time: some need a site visit, some only an SMS, some need finance approval. You add new specialist agents every month and need one place to debug.","sup",{sup:"Right. The route changes every time and you want one place to see it. Adding a worker means telling the supervisor about one more option.",swarm:"Every agent would need to know about every new agent to hand over to it. Debugging means reading every agent's choices.",hyb:"Possible later, once there are enough agents to group. Start with a supervisor."}],
+ ["Overnight fault triage where the steps always flow the same way, each agent knows exactly who's next, and the supervisor's extra call doubles the response time.","swarm",{swarm:"Right, and set a hop limit. If the order really never changes, ask whether you need agents at all: a plain workflow in code is cheaper still.",sup:"It works, but you pay the extra call on every step for a decision that never changes.",hyb:"There's nothing to split into teams here."}]
+];
+const LBL={sup:"Supervisor",swarm:"Swarm",hyb:"Hybrid"},ANS={};
+function quiz(){
+ $("#quiz").innerHTML=QZ.map(([q,best,fb],i)=>{const a=ANS[i];return `<div class="qcard${a?" done":""}"><p><b>${i+1}.</b> ${q}</p><div class="btns">${Object.keys(LBL).map(k=>`<button class="btn${a===k?(k===best?" ok":" no"):""}${a&&a!==k&&k===best?" ok":""}" data-q="${i}" data-a="${k}">${LBL[k]}</button>`).join("")}</div><div class="fb">${a?fb[a]:""}</div></div>`}).join("");
+ const n=Object.keys(ANS).length,r=Object.entries(ANS).filter(([i,a])=>QZ[i][1]===a).length;
+ $("#score").textContent=n?`${n} of 5 answered, ${r} best fit${r===1?"":"s"}.`:"0 of 5 answered.";
+}
+$("#quiz").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;ANS[b.dataset.q]=b.dataset.a;quiz()});quiz();
+
+/* ---------- THEN / NOW ---------- */
+const F={
+ perf:["performative","Both start with what kind of message it is. FIPA-ACL defined the list; the labs reuse its names: request, inform, cfp, propose and so on. Page 5 covers them."],
+ snd:["sender","Who wrote it. JADE used a full agent identifier with a platform address; the labs use a plain name."],
+ rcv:["receiver","Who should get it. FIPA-ACL allows a set of receivers; Lab 0 sends to one."],
+ cnt:["content","The payload. In JADE it was a string in a content language. In the labs it's a Python dict, usually built from a pydantic model like Triage."],
+ onto:["ontology / language","FIPA-ACL said which vocabulary and grammar the content used. The labs have no such field: the pydantic schema plays that role, and the LLM reads plain English."]};
+const THEN=`(<span data-f="perf">inform</span>
+  :sender   <span data-f="snd">(agent-identifier :name triage@nightshift)</span>
+  :receiver <span data-f="rcv">(set (agent-identifier :name responder@nightshift))</span>
+  :content  <span data-f="cnt">"((category outage) (severity high) (tower 112))"</span>
+  :language <span data-f="onto">fipa-sl</span>
+  :ontology <span data-f="onto">telecom-faults</span>)`;
+const NOW=`AgentMessage(
+    performative=<span data-f="perf">"inform"</span>,
+    sender=<span data-f="snd">"triage"</span>,
+    receiver=<span data-f="rcv">"responder"</span>,
+    content=<span data-f="cnt">{"category": "outage", "severity": "high",
+             "tower_id": "112", "summary": "..."}</span>,
+)
+<span data-f="onto"># no ontology field: the Triage pydantic
+# schema says what the content means</span>`;
+$("#mThen").innerHTML=THEN;$("#mNow").innerHTML=NOW;
+$("#fbtn").innerHTML=Object.entries(F).map(([k,[n]])=>`<button class="btn" data-k="${k}">${n}</button>`).join("");
+function pickF(k){document.querySelectorAll(".msg span[data-f]").forEach(s=>s.classList.toggle("hi",s.dataset.f===k));document.querySelectorAll("#fbtn .btn").forEach(b=>b.classList.toggle("on",b.dataset.k===k));$("#fSay").innerHTML=`<b>${F[k][0]}:</b> ${F[k][1]}`}
+document.querySelector("#then .panel").addEventListener("click",e=>{const t=e.target.closest("[data-k],[data-f]");if(!t)return;pickF(t.dataset.k||t.dataset.f)});pickF("perf");
+$("#ideas").innerHTML=[
+ ["Agents with a single job","An agent with a focused system prompt, like Lab 2's four workers"],
+ ["FIPA-ACL performatives","The <code>performative</code> field in <code>common\\messages.py</code>"],
+ ["Contract Net: agents bid for a task","Lab 1, where technicians bid for the Tower 112 job"],
+ ["A directory of who offers which service","Agent cards in the A2A protocol"],
+ ["Rules a programmer wrote","An LLM reasoning inside each agent, with LangGraph doing the wiring"]
+].map(([a,b])=>`<div class="idea"><span><b>Then</b>${a}</span><span class="arr">→</span><span><b>Now</b>${b}</span></div>`).join("");
+
+/* redraw svg colours when theme changes */
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{render();grow()});
+</script>
+</body>
+</html>
